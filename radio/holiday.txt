@@ -1,0 +1,1 @@
+The MDM firmware files are served from the read-only HTC firmware volume.

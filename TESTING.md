@@ -1,0 +1,91 @@
+# Validation and bring-up status
+
+This is a source port. A full `mka bacon`, recovery build and boot on hardware
+are outstanding. The build host had roughly 7.5 GiB free, so validation used
+individual upstream projects and a partial Android 7.1.2 checkout.
+
+## Checks performed
+
+- The LineageOS 14.1 envsetup script accepted `lunch lineage_holiday-userdebug`.
+  It selected ARM, armv7-a-neon and Scorpion. The 14.1 makefiles registered
+  the device modules, firmware links and STLport with their install paths.
+- Applied the kernel patch twice to a fresh copy of the affected upstream
+  files and compared the patched files to the build inputs. The second run
+  recognized the existing changes. The compact defconfig reproduced the
+  expanded configuration used for compilation.
+- Cross-compiled HTC Linux 3.0.53 zImage and bcmdhd.ko with LineageOS ARM GCC
+  4.9. Kernel header installation passed. Legacy kernel compiler and linker
+  warnings remain, including ARM unwind table warnings.
+- Compiled 39 ARM objects with Clang 19 targeting Android API 25 against
+  14.1 headers, including the linker exception code. Partial links of the
+  display, GPS and camera objects passed. The four hardware modules export
+  the HAL module symbol. These checks do not resolve all shared library
+  dependencies. Old generated RPC code still emits compiler warnings.
+- Ran tools/test-audio.sh against a simulated mixer for playback, recording,
+  call routing, mute and route failure cleanup. No real PCM device was used.
+- Used m4 and host checkpolicy 3.8.1 to compile the normal and recovery
+  userdebug policies at version 30 from the LineageOS, device and vendor/cm
+  policy directories. No permissive boot parameter was added. This does
+  not verify on-device labeling, kernel policy loading or runtime permissions.
+- Checked the actual product copy list for 154 device, vendor, feature and
+  media destinations, and parsed the device XML and five-field fstab.
+- Packed a small test ramdisk and the compiled kernel with Android 7.1.2
+  mkbootimg and verified kernel address 0x48008000, ramdisk 0x49000000,
+  tags 0x48000100 and page size 2048. The test ramdisk contained only
+  configuration and policy files. No boot image is distributed.
+- Exercised the image checker with that header and synthetic sparse-image
+  headers at and above the 800 MiB limit. It rejected the oversized case.
+  The checker only validates selected headers, sizes and installed paths.
+
+## Open hardware work
+
+1. **Boot and recovery.** Confirm the handset's actual partition layout and
+   bootloader expectations. Kernel 3.0 lacks multiple later Android security
+   interfaces, including seccomp filtering and modern Binder security hooks.
+   Review early init, SELinux, USB and mount logs before any daily use.
+2. **Display.** The MSM8660 gralloc uses PMEM, ashmem and genlock.
+   SurfaceFlinger uses the framebuffer fallback without an HWC module.
+   Verify buffer allocation, Adreno 220 EGL loading and screen updates.
+3. **Audio.** The tinyalsa primary HAL uses the HTC mixer routes and attempts
+   to load the acoustic library. Verify card numbers, amplifier switching,
+   speaker and headset at low volume, microphone capture and call routing.
+   Bluetooth SCO is unverified.
+4. **Cellular and GPS.** Init attempts read-only ADSP, modem and MDM mounts
+   on p21, p17 and p18. Check the original firmware layout and filenames.
+   The tree starts qmuxd and htcbatt and uses the platform RIL service.
+   The legacy qcks loader references possible EFS partitions p20, p27 and
+   p28. Leave holiday_mdm and netmgrd disabled. No raw EFS permissions
+   or remote storage service are supplied. A modem port needs the stock
+   partition map, verified backups, storage protocol and RIL ABI checks.
+   Test the AMSS 50000 GPS service only after validating the RPC endpoints.
+5. **Camera and sensors.** Legacy HAL1 and sensor binaries use per-library
+   compatibility code. Verify dynamic loading, preview, capture, orientation,
+   proximity and automatic brightness. Symbol compatibility alone cannot
+   establish buffer layout or correct sensor values.
+6. **Connectivity.** Check BCM4330 revision, BT UART and calibration.
+   B1 firmware is assumed. Test Wi-Fi, Bluetooth, tethering and USB.
+7. **Image fit.** Inspect the final expanded ext4 size and recovery ramdisk.
+   The source checker cannot predict the final system image size.
+
+## Read-only handset inventory
+
+With one authorized phone already connected over ADB, run this on the host
+from the Android root. It works independently of the new ROM and can be
+used on the existing installation before making changes.
+
+```bash
+bash device/htc/holiday/tools/collect.sh > holiday-inventory.txt
+```
+
+Compare the eMMC sector counts multiplied by 512 with the board limits.
+Partition numbers and sizes alone cannot establish partition purposes.
+Missing entries can reflect access restrictions or a different kernel.
+The script requests no root access, writes nothing on the handset and
+does not read raw partitions. Review the report before sharing it.
+
+## Security limits
+
+The tree permits legacy text relocations and allows non-PIE execution
+for /system/bin/qmuxd, netmgrd, qcks and ks. These exceptions weaken
+exploit mitigations. The Android release and kernel are obsolete.
+Keep this on a test phone and use another device for emergency calls.

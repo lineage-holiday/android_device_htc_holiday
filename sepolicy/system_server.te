@@ -1,0 +1,1 @@
+allow system_server sysfs_wifi:file rw_file_perms;

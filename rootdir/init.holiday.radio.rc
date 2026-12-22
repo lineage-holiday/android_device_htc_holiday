@@ -1,0 +1,38 @@
+# The firmware volumes are never passed to vold or recovery formatting.
+on fs
+    wait /dev/block/mmcblk0p21 5
+    mount vfat /dev/block/mmcblk0p21 /firmware/adsp ro nodev nosuid noexec shortname=lower,context=u:object_r:holiday_firmware:s0
+    mount vfat /dev/block/mmcblk0p17 /firmware/modem ro nodev nosuid noexec shortname=lower,context=u:object_r:holiday_firmware:s0
+    mount vfat /dev/block/mmcblk0p18 /firmware/mdm ro nodev nosuid noexec shortname=lower,context=u:object_r:holiday_firmware:s0
+
+on post-fs-data
+    mkdir /data/radio 0770 radio radio
+    mkdir /data/qcks 0770 system system
+    restorecon_recursive /data/radio
+    restorecon_recursive /data/qcks
+
+# hardware/ril already installs the platform ril-daemon service.
+service qmuxd /system/bin/qmuxd
+    class main
+    user radio
+    group radio system inet
+    oneshot
+
+service netmgrd /system/bin/netmgrd
+    class main
+    group radio inet net_admin net_raw
+    disabled
+    oneshot
+
+# The external MDM loader reads device-specific radio partitions. Leave it
+# stopped until the original handset layout and EFS backups are verified.
+service holiday_mdm /system/bin/qcks l
+    class main
+    group radio system
+    disabled
+    oneshot
+
+service htcbatt /system/bin/htcbatt
+    class main
+    group system
+    oneshot

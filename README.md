@@ -1,0 +1,107 @@
+# HTC Raider 4G (holiday) • LineageOS 14.1
+
+Experimental source port for the MSM8660 HTC Raider 4G. The product is
+`lineage_holiday-userdebug`. This is a standalone device tree with the HTC
+common files it uses folded in. It has no Samsung hardware or vendor dependency.
+
+**Do not flash this archive.** No complete ROM or phone boot has been verified.
+Check [TESTING.md](TESTING.md) for what was built and what remains.
+
+This revision adds PMEM graphics, tinyalsa audio, Qualcomm RPC GPS,
+camera and sensor compatibility libraries and read-only firmware mounts.
+The external modem loader and network manager are disabled. Assume calls,
+SMS, mobile data and emergency calling are unavailable.
+
+If upgrading, back up your previous device directory outside the source
+tree and extract this one into a clean location. Reuse the prepared HTC
+kernel. Use a clean build output directory to avoid stale HALs.
+
+## Build from a clean source directory
+
+Use a Linux build host set up for Android 7.1 with OpenJDK 8, Python 2.7 as
+the build's `python`, Python 3 for Repo and the checker, Git, Repo, Perl,
+GNU Make and standard Android host dependencies. Budget at least 150 GB free.
+Use a case-sensitive filesystem. Start with the downloaded archive outside
+the checkout and adjust the archive path below.
+
+```bash
+repo init -u https://github.com/LineageOS/android.git -b cm-14.1
+mkdir -p device/htc .repo/local_manifests
+unzip /path/to/holiday-lineage-14.1-bringup.zip -d device/htc
+cp device/htc/holiday/holiday.xml .repo/local_manifests/holiday.xml
+repo sync -c -j4
+bash device/htc/holiday/tools/prepare.sh
+python3 device/htc/holiday/tools/check.py
+bash device/htc/holiday/tools/test-audio.sh
+source build/envsetup.sh
+lunch lineage_holiday-userdebug
+mka gralloc.msm8660 audio.primary.msm8660 gps.holiday libholiday_camera libholiday_vectors
+mka bootimage recoveryimage
+mka bacon
+python3 device/htc/holiday/tools/check-images.py
+```
+
+With an existing checkout, place the tree at `device/htc/holiday` and start
+with the manifest copy. Resolve any existing projects at the three paths
+in `holiday.xml` before syncing. For a manually unpacked device, roomservice
+may report that the device is absent from the manifest. The local manifest
+supplies all external device dependencies. Verify the lunch banner says
+`TARGET_PRODUCT=lineage_holiday` and `TARGET_CPU_VARIANT=scorpion`.
+
+The preparation script uses `git apply` in `kernel/htc/msm8660`. It checks
+before applying, recognizes an already applied patch and leaves changes
+uncommitted. Keep these changes when syncing. It adds a separate defconfig
+and leaves HTC's original `holiday_defconfig` intact. The patch adapts the
+3.0 kernel to GCC 4.9 and modern Perl, fixes the Holiday GPIO loop and driver
+copy lengths, and ports the Celox SELinux policy 30 reader and extended ioctl
+permissions. It does not import Samsung board drivers or disable enforcement.
+
+Expected Android build output directory is `out/target/product/holiday/`.
+The mini phone product targets HTC's 800 MiB system partition. A full build
+must still confirm that the image fits. Never enlarge the configured size
+to bypass the build's size check.
+
+## Kernel-only build
+
+After syncing and applying the patch, run from the Android source root.
+
+```bash
+kernel="$PWD/kernel/htc/msm8660"
+out="$PWD/out/holiday-kernel"
+tool="$PWD/prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9/bin/arm-linux-androideabi-"
+mkdir -p "$out"
+make -C "$kernel" O="$out" ARCH=arm CROSS_COMPILE="$tool" holiday_lineage_defconfig
+make -C "$kernel" O="$out" ARCH=arm CROSS_COMPILE="$tool" headers_install
+make -j4 -C "$kernel" O="$out" ARCH=arm CROSS_COMPILE="$tool" zImage modules
+```
+
+The raw zImage and Wi-Fi module are build intermediates. Neither is a
+flashable Android boot image.
+
+## Hardware assumptions
+
+| Item | Selection |
+|---|---|
+| CPU | 32-bit ARMv7-A NEON, Scorpion |
+| Screen | 540 × 960 at 240 dpi |
+| Boot header | 2048-byte pages, base 0x48000000, ramdisk 0x49000000 |
+| eMMC | boot p22, recovery p23, system p29, data p34, cache p35 |
+| Removable storage | SDCC3 via vold |
+| Wi-Fi | BCM4330 B1 firmware, bcmdhd module, calibration from /proc/calibration |
+
+The old tree's 20,044,333,056-byte userdata value is implausible for a
+16 GB Raider. No cache or userdata image size is assumed. The legacy FAT
+partition p36 is left untouched. Do not format or repartition it. Before
+any hardware trial compare the exact handset's recovery partition list,
+block sizes and original boot header with this table, and preserve backups.
+There is no assertion for a Galaxy S II or another HTC variant.
+
+## Source history and licenses
+
+The new product follows the Celox 14.1 product layout and Scorpion, legacy
+memory, text relocation, display and HAL1 settings. The older Celox common
+tree was consulted for comparison. HTC supplies boot geometry, kernel,
+calibration, input files, LED wiring and USB IDs. The source references are
+listed in [SOURCES.md](SOURCES.md). Kernel changes follow the Linux kernel's
+GPLv2 licensing. Retain the upstream notices on imported files. The archive
+does not contain TheMuppets proprietary libraries or Samsung firmware.
