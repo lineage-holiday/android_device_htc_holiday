@@ -22,3 +22,23 @@ include $(CLEAR_VARS)
 LOCAL_MODULE := libholiday_adreno
 LOCAL_SRC_FILES := AdrenoDisplay.c
 include $(BUILD_SHARED_LIBRARY)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := libholiday_camera_sensors
+LOCAL_SRC_FILES := CameraSensors.cpp
+LOCAL_CPPFLAGS := -include atomic
+LOCAL_SHARED_LIBRARIES := libgui libutils libbinder
+include $(BUILD_SHARED_LIBRARY)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := libcameraface
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_MODULE_SUFFIX := .so
+LOCAL_STRIP_MODULE := false
+LOCAL_REQUIRED_MODULES := libholiday_camera_sensors
+LOCAL_PREBUILT_MODULE_FILE := $(call local-generated-sources-dir)/libcameraface.so
+holiday_camera_script := $(LOCAL_PATH)/camera-import.py
+$(LOCAL_PREBUILT_MODULE_FILE): vendor/htc/holiday/proprietary/lib/libcameraface.so $(holiday_camera_script)
+	@mkdir -p $(dir $@)
+	$(hide) python3 $(holiday_camera_script) $< $@
+include $(BUILD_PREBUILT)

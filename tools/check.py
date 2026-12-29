@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the real 14.1 product graph and Holiday dependencies from the source root."""
 from pathlib import Path
+import tempfile
 import os
 import subprocess
 import xml.etree.ElementTree as ET
@@ -21,7 +22,14 @@ def require(condition, message):
 for dependency in ("external/stlport/Android.mk", "external/tinyalsa/Android.mk"):
     require(Path(dependency).is_file(), "Missing " + dependency)
 
-for key, value in {"TARGET_DEVICE": "holiday", "TARGET_CPU_VARIANT": "scorpion",
+with tempfile.TemporaryDirectory() as tmp:
+    subprocess.run(["python3", str(device / "compat/camera-import.py"),
+                    "vendor/htc/holiday/proprietary/lib/libcameraface.so",
+                    str(Path(tmp) / "libcameraface.so")], check=True)
+
+for key, value in {"WITH_DEXPREOPT": "true", "WITH_DEXPREOPT_PIC": "true",
+                   "WITH_DEXPREOPT_BOOT_IMG_ONLY": "true",
+                   "TARGET_DEVICE": "holiday", "TARGET_CPU_VARIANT": "scorpion",
                    "TARGET_KERNEL_SOURCE": str(kernel), "BOARD_KERNEL_BASE": "0x48000000",
                    "BOARD_KERNEL_PAGESIZE": "2048", "POLICYVERS": "30",
                    "TARGET_NEEDS_PLATFORM_TEXT_RELOCATIONS": "true"}.items():
@@ -41,7 +49,8 @@ subprocess.run(["git", "apply", "--reverse", "--check",
 
 packages = set(get("PRODUCTS." + get("INTERNAL_PRODUCT") + ".PRODUCT_PACKAGES").split())
 needed = set("lights.msm8660 gralloc.msm8660 libmemalloc libgenlock gps.holiday libstlport "
-             "audio.primary.msm8660 holiday_firmware_links libholiday_camera libholiday_vectors libholiday_adreno".split())
+             "audio.primary.msm8660 holiday_firmware_links libholiday_camera libholiday_vectors libholiday_adreno "
+             "libcameraface libholiday_camera_sensors".split())
 require(not needed - packages, "Missing packages " + str(sorted(needed - packages)))
 copies = {}
 for entry in get("PRODUCT_COPY_FILES").split():

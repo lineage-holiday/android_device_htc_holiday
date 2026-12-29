@@ -35,6 +35,7 @@ python3 device/htc/holiday/tools/check.py
 bash device/htc/holiday/tools/test-audio.sh
 source build/envsetup.sh
 lunch lineage_holiday-userdebug
+mka libcameraface libholiday_camera_sensors libholiday_adreno
 mka gralloc.msm8660 audio.primary.msm8660 gps.holiday libholiday_camera libholiday_vectors
 mka bootimage recoveryimage
 mka bacon
@@ -72,6 +73,14 @@ Stop if p29 is not system or has fewer than 2096896 sectors. The build
 limit changes no partition boundaries. Sparse image file sizes do not
 establish the capacity. Rebuild boot and system together after policy
 changes. Confirm that the bootloader actually loads the new boot image.
+
+## Rebuilding after the camera and ART changes
+
+Use a fresh output directory for the first rebuild. The Linux build now
+precompiles the boot class path. Keep boot and system from the same build.
+Run the image checker above before testing. The camera conversion needs
+Python 3 and the exact vendor revision in holiday.xml. See TESTING.md for
+runtime checks and known limitations.
 
 ## Kernel-only build
 

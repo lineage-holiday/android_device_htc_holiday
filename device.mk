@@ -41,3 +41,4 @@ PRODUCT_PACKAGES += tinyplay tinycap tinymix
 PRODUCT_PACKAGES += holiday_firmware_links
 PRODUCT_COPY_FILES += device/htc/holiday/rootdir/init.holiday.radio.rc:root/init.holiday.radio.rc
 PRODUCT_PACKAGES += libholiday_camera libholiday_vectors libholiday_adreno
+PRODUCT_PACKAGES += libcameraface libholiday_camera_sensors

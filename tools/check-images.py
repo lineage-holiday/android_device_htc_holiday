@@ -51,7 +51,15 @@ with system.open("rb") as stream:
         check(stream.read(2) == b"\x53\xef", "Expected a sparse or ext4 system image")
 check(0 < size <= budget, "Expanded system image exceeds the configured budget")
 print("system.img", size, "bytes expanded")
-for f in ("bin/htcbatt", "bin/ks", "bin/qcks", "bin/qmuxd", "bin/netmgrd",
+arm = out / "system/framework/arm"
+for name, prefix in (("boot.art", b"art\n"), ("boot.oat", b"\x7fELF\x01\x01")):
+    path = arm / name
+    check(path.is_file(), "Missing precompiled ART file " + str(path))
+    with path.open("rb") as stream:
+        check(stream.read(len(prefix)) == prefix, "Bad ART header in " + str(path))
+
+for f in ("lib/libcameraface.so", "lib/libholiday_camera_sensors.so",
+          "bin/htcbatt", "bin/ks", "bin/qcks", "bin/qmuxd", "bin/netmgrd",
           "etc/audio_policy.conf", "lib/hw/camera.default.so", "lib/hw/sensors.holiday.so",
           "lib/modules/bcmdhd.ko", "lib/hw/lights.msm8660.so", "lib/libgenlock.so",
           "lib/hw/gralloc.msm8660.so", "lib/hw/audio.primary.msm8660.so", "lib/hw/gps.holiday.so",

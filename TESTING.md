@@ -27,7 +27,7 @@ individual upstream projects and a partial Android 7.1.2 checkout.
   userdebug policies at version 30 from the LineageOS, device and vendor/cm
   policy directories. No permissive boot parameter was added. This does
   not verify on-device labeling, kernel policy loading or runtime permissions.
-- Checked the actual product copy list for 154 device, vendor, feature and
+- Checked the actual product copy list for 153 device, vendor, feature and
   media destinations, and parsed the device XML and five-field fstab.
 - Packed a small test ramdisk and the compiled kernel with Android 7.1.2
   mkbootimg and verified kernel address 0x48008000, ramdisk 0x49000000,
@@ -118,3 +118,36 @@ Check for the disappearance of the missing symbol and confirm that
 SurfaceFlinger stays up. The camera face library also needs the legacy
 SensorManager singleton ABI. ART reports invalid boot.oat headers twice.
 Neither of those issues is resolved by this display change.
+
+## Camera and ART follow-up
+
+The camera adapter maps HTC's 36-byte singleton allocation to a borrowed
+Nougat SensorManager. The build redirects one undefined symbol in a generated
+copy of libcameraface.so so the old pointer cannot reach libgui directly.
+The input digest restricts this conversion to the pinned HTC library.
+The original vendor source stays unchanged. All five adapter exports matched
+the generated ARM library's imports. Loading the HAL and capturing photos
+still require testing. The radio client can now create its QMUX socket.
+Modem loading remains disabled.
+
+Two dex2oat processes abort after a newer process starts generating the same
+boot image. This suggests overlapping compilation during restarts. On Linux,
+the build now precompiles the boot class path as position-independent code.
+This should reduce first-boot work. It consumes system space and does not
+repair storage damage. The eng make graph selected --compile-pic and the
+ARM boot.art destination. The image checker rejected a synthetic boot.oat
+with an invalid ELF class. A complete image and actual boot remain untested.
+
+After rebuilding, collect these read-only checks from the phone.
+
+```bash
+adb shell getprop sys.boot_completed
+adb shell getprop init.svc.surfaceflinger
+adb shell ls -l /system/framework/arm/boot.art /system/framework/arm/boot.oat
+adb shell df /data /system
+adb logcat -b all -d | grep -E 'cannot locate symbol|Fatal signal|EI_CLASS|GenerateImage|CameraService|SurfaceFlinger'
+```
+
+If boot completes, test both cameras and screen rotation. If dex2oat
+still aborts, check free space, filesystem errors and the actual image
+paths before considering cache changes. Preserve user data.

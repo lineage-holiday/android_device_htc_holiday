@@ -87,4 +87,11 @@ holiday_modem := modem.mdt $(addprefix modem.b,00 01 02 03 04 05 06 07 08 09 10)
 BOARD_ROOT_EXTRA_SYMLINKS += $(foreach f,$(holiday_q6),/firmware/adsp/$(f):firmware/image/$(f))
 BOARD_ROOT_EXTRA_SYMLINKS += $(foreach f,$(holiday_modem),/firmware/modem/$(f):firmware/image/$(f))
 LINKER_NON_PIE_EXECUTABLES_HEADER_DIR := device/htc/holiday/radio
-LINKER_FORCED_SHIM_LIBS := /system/lib/hw/camera.default.so|libholiday_camera.so:/system/lib/hw/sensors.holiday.so|libholiday_vectors.so:/system/lib/egl/eglsubAndroid.so|libholiday_adreno.so
+LINKER_FORCED_SHIM_LIBS := /system/lib/hw/camera.default.so|libholiday_camera.so:/system/lib/hw/sensors.holiday.so|libholiday_vectors.so:/system/lib/egl/eglsubAndroid.so|libholiday_adreno.so:/system/lib/libcameraface.so|libholiday_camera_sensors.so
+
+# Avoid concurrent boot image generation during zygote restart loops.
+ifeq ($(HOST_OS),linux)
+WITH_DEXPREOPT := true
+WITH_DEXPREOPT_PIC := true
+WITH_DEXPREOPT_BOOT_IMG_ONLY := true
+endif
