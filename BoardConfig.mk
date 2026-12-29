@@ -66,6 +66,7 @@ TARGET_USE_PAN_DISPLAY := true
 USE_OPENGL_RENDERER := true
 BOARD_HAVE_BLUETOOTH := true
 BOARD_HAVE_BLUETOOTH_BCM := true
+BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR := device/htc/holiday/bluetooth
 
 # Android init must use init_module(2) on Linux 3.0.
 KERNEL_HAS_FINIT_MODULE := false
@@ -89,7 +90,17 @@ holiday_modem := modem.mdt $(addprefix modem.b,00 01 02 03 04 05 06 07 08 09 10)
 BOARD_ROOT_EXTRA_SYMLINKS += $(foreach f,$(holiday_q6),/firmware/adsp/$(f):firmware/image/$(f))
 BOARD_ROOT_EXTRA_SYMLINKS += $(foreach f,$(holiday_modem),/firmware/modem/$(f):firmware/image/$(f))
 LINKER_NON_PIE_EXECUTABLES_HEADER_DIR := device/htc/holiday/radio
-LINKER_FORCED_SHIM_LIBS := /system/lib/hw/camera.default.so|libholiday_camera.so:/system/lib/hw/sensors.holiday.so|libholiday_vectors.so:/system/lib/egl/eglsubAndroid.so|libholiday_adreno.so:/system/lib/libcameraface.so|libholiday_camera_sensors.so
+# Keep the existing per-library ABI shims. Load the three Adreno helpers
+# with GLESv2 during Zygote's existing GL preload so app RenderThreads can
+# reuse them without doing new text relocations after the target SDK changes.
+holiday_gles2 := /system/lib/egl/libGLESv2_adreno200.so
+LINKER_FORCED_SHIM_LIBS := /system/lib/hw/camera.default.so|libholiday_camera.so
+LINKER_FORCED_SHIM_LIBS := $(LINKER_FORCED_SHIM_LIBS):/system/lib/hw/sensors.holiday.so|libholiday_vectors.so
+LINKER_FORCED_SHIM_LIBS := $(LINKER_FORCED_SHIM_LIBS):/system/lib/egl/eglsubAndroid.so|libholiday_adreno.so
+LINKER_FORCED_SHIM_LIBS := $(LINKER_FORCED_SHIM_LIBS):/system/lib/libcameraface.so|libholiday_camera_sensors.so
+LINKER_FORCED_SHIM_LIBS := $(LINKER_FORCED_SHIM_LIBS):$(holiday_gles2)|/system/lib/egl/eglsubAndroid.so
+LINKER_FORCED_SHIM_LIBS := $(LINKER_FORCED_SHIM_LIBS):$(holiday_gles2)|/system/lib/egl/libq3dtools_adreno200.so
+LINKER_FORCED_SHIM_LIBS := $(LINKER_FORCED_SHIM_LIBS):$(holiday_gles2)|/system/lib/libsc-a2xx.so
 
 # Avoid concurrent boot image generation during zygote restart loops.
 ifeq ($(HOST_OS),linux)

@@ -36,6 +36,25 @@ for key, value in {"WITH_DEXPREOPT": "true", "WITH_DEXPREOPT_PIC": "true",
                    "TARGET_NEEDS_PLATFORM_TEXT_RELOCATIONS": "true"}.items():
     require(get(key) == value, "Unexpected " + key)
 
+bt = Path(get("BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR")) / "bdroid_buildcfg.h"
+require(bt.is_file() and "#define KERNEL_MISSING_CLOCK_BOOTTIME_ALARM TRUE" in bt.read_text(),
+        "Bluetooth needs the CLOCK_BOOTTIME fallback")
+require("config.disable_atlas=true" in get("PRODUCT_PROPERTY_OVERRIDES").split(),
+        "Shared HWUI atlas must be disabled for Holiday PMEM")
+# Nougat's dumpvar uses unquoted shell echo. Use Make's info function
+# for the linker list because its pipe separators are shell operators.
+rules = "holiday-linker-check:\n\t@$(info HOLIDAY_SHIMS=$(LINKER_FORCED_SHIM_LIBS)):\n"
+output = subprocess.check_output(["make", "-s", "-f", "build/core/config.mk", "-f", "-",
+                                  "holiday-linker-check"], env=env, input=rules, universal_newlines=True)
+shims = set(next(line.split("=", 1)[1] for line in output.splitlines()
+                 if line.startswith("HOLIDAY_SHIMS=")).split(":"))
+gles = "/system/lib/egl/libGLESv2_adreno200.so"
+helpers = ("egl/eglsubAndroid.so", "egl/libq3dtools_adreno200.so", "libsc-a2xx.so")
+for helper in helpers:
+    require(gles + "|/system/lib/" + helper in shims, "Missing EGL preload " + helper)
+require("/system/lib/egl/eglsubAndroid.so|libholiday_adreno.so" in shims,
+        "Missing legacy display query shim")
+
 budget = int(get("BOARD_SYSTEMIMAGE_PARTITION_SIZE"))
 flash_block = int(get("BOARD_FLASH_BLOCK_SIZE"))
 require(budget == (2097151 * 512 // flash_block) * flash_block,

@@ -4,7 +4,8 @@ Experimental source port for the MSM8660 HTC Raider 4G. The product is
 `lineage_holiday-userdebug`. This is a standalone device tree with the HTC
 common files it uses folded in. It has no Samsung hardware or vendor dependency.
 
-**Do not flash this archive.** No complete ROM or phone boot has been verified.
+**Source archive only.** An earlier build reached the welcome screen.
+The post-boot fixes in this revision still need a full build and handset test.
 Check [TESTING.md](TESTING.md) for what was built and what remains.
 
 This revision adds PMEM graphics, tinyalsa audio, Qualcomm RPC GPS,
@@ -15,6 +16,26 @@ SMS, mobile data and emergency calling are unavailable.
 If upgrading, back up your previous device directory outside the source
 tree and extract this one into a clean location. Reuse the prepared HTC
 kernel. Use a clean build output directory to avoid stale HALs.
+
+## Updating after Settings and Bluetooth crashes
+
+Use a fresh output directory to rebuild the 32-bit linker, Bluetooth stack
+and system properties together. Keep the existing kernel changes. There
+is no additional kernel patch for these post-boot crashes. Replacing only
+an APK or boot.img will leave the old linker in place.
+
+Before reproducing a restart, connect one USB-debugging-authorized phone.
+From the Android root on the host run the following command and leave it
+running through the freeze and reconnection.
+
+```bash
+python3 device/htc/holiday/tools/capture-restart.py --seconds 180 > holiday-restart.txt
+```
+
+This samples uptime, process IDs and selected logs, retries if ADB disconnects,
+and compares boot IDs without printing them. Review logs before sharing.
+The previous log ended before the reported restart. See TESTING.md for
+limitations and expected results.
 
 ## Updating after the DispSync boot loop
 
@@ -46,7 +67,7 @@ the checkout and adjust the archive path below.
 ```bash
 repo init -u https://github.com/LineageOS/android.git -b cm-14.1
 mkdir -p device/htc .repo/local_manifests
-unzip /path/to/holiday-display-fix.zip -d device/htc
+unzip /path/to/holiday-postboot-fix.zip -d device/htc
 cp device/htc/holiday/holiday.xml .repo/local_manifests/holiday.xml
 repo sync -c -j4
 bash device/htc/holiday/tools/prepare.sh

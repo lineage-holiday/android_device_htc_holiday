@@ -58,7 +58,18 @@ for name, prefix in (("boot.art", b"art\n"), ("boot.oat", b"\x7fELF\x01\x01")):
     with path.open("rb") as stream:
         check(stream.read(len(prefix)) == prefix, "Bad ART header in " + str(path))
 
-for f in ("lib/libcameraface.so", "lib/libholiday_camera_sensors.so",
+linker = out / "system/bin/linker"
+check(linker.is_file(), "Missing 32-bit Android linker")
+binary = linker.read_bytes()
+for helper in ("egl/eglsubAndroid.so", "egl/libq3dtools_adreno200.so", "libsc-a2xx.so"):
+    edge = "/system/lib/egl/libGLESv2_adreno200.so|/system/lib/" + helper
+    check(edge.encode() in binary, "Stale linker, missing preload for " + helper)
+    check((out / "system/lib" / helper).is_file(), "Missing Adreno helper " + helper)
+props = out / "system/build.prop"
+check(props.is_file() and "config.disable_atlas=true" in props.read_text().splitlines(),
+      "Missing config.disable_atlas=true in system/build.prop")
+
+for f in ("lib/egl/libGLESv2_adreno200.so", "lib/libcameraface.so", "lib/libholiday_camera_sensors.so",
           "bin/htcbatt", "bin/ks", "bin/qcks", "bin/qmuxd", "bin/netmgrd",
           "etc/audio_policy.conf", "lib/hw/camera.default.so", "lib/hw/sensors.holiday.so",
           "lib/modules/bcmdhd.ko", "lib/hw/lights.msm8660.so", "lib/libgenlock.so",

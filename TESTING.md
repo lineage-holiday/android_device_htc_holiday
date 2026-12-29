@@ -197,3 +197,41 @@ from recovery if available and review for private information before
 sharing. The capture still shows the rild socket denial addressed in
 the previous policy change. Check that the new boot image is in use.
 Neither camera nor telephony success can be inferred from this log.
+
+## Fourth handset log and post-boot changes
+
+SurfaceFlinger reported 60.96 Hz and finished boot in 32.804 seconds.
+The Setup Wizard welcome activity started near the end. The capture stops
+before any Setup Wizard crash, system-server failure or kernel reboot.
+
+* Five Settings RenderThreads took SIGSEGV after the linker rejected
+  eglsubAndroid.so. Four unwinds reach strlen through egl_cache_t::initialize.
+  The updated linker configuration requests eglsubAndroid.so, q3dtools
+  and the A2xx shader compiler as dependencies of GLESv2. Zygote already
+  preloads GLESv2 on this build. The goal is to resolve the legacy
+  libraries before apps specialize, keeping the existing linker checks.
+  This makes more old driver code resident in Zygote. If GLESv2 cannot
+  load, collect the first linker error from Zygote.
+* Each Settings start also failed to import a PMEM region. Subtracting
+  offset 6270976 from mapping length 7598080 gives 1327104 bytes, exactly
+  the 576 x 576 x 4 atlas in this log. HTC pmem_mmap rejects repeated
+  submaps. config.disable_atlas disables the shared texture cache while
+  retaining hardware rendering. This may raise per-app texture usage.
+* Bluetooth aborted three times in alarm_new_internal when timer_create
+  rejected clock 9. HTC omits alarmtimer.o. The built-in cm-14.1 fallback
+  uses CLOCK_BOOTTIME (7), registered in kernel/posix-timers.c. Long
+  Bluetooth timers may run late during suspend. Test pairing, audio and
+  reconnect after screen-off separately.
+* Host checks exercised the Lineage linker matching code with the expanded
+  device list, including the nested Adreno shim. Both Bluetooth alarm
+  variants compiled to ARM objects and selected 7 with the device header
+  and 9 without. Synthetic files tested stale-linker and property rejection.
+  The capture script was tested with simulated ADB output. These tests
+  cannot establish app rendering, real Bluetooth operation or reboot cause.
+
+For a new test, check for the absence of the text-relocation **errors**
+from app RenderThread, PMEM register failures and timer_create failures.
+Warnings for already loaded libraries are expected. If the device freezes,
+capture-restart.py can show whether Android processes restart while kernel
+uptime continues. If uptime resets, save /proc/last_kmsg from recovery if
+available. An ADB disconnect alone cannot establish a kernel reboot.

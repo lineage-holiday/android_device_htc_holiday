@@ -42,3 +42,7 @@ PRODUCT_PACKAGES += holiday_firmware_links
 PRODUCT_COPY_FILES += device/htc/holiday/rootdir/init.holiday.radio.rc:root/init.holiday.radio.rc
 PRODUCT_PACKAGES += libholiday_camera libholiday_vectors libholiday_adreno
 PRODUCT_PACKAGES += libcameraface libholiday_camera_sensors
+
+# HTC PMEM submaps may only be imported once. The framework atlas is
+# shared across multiple app processes, so let HWUI use per-app textures.
+PRODUCT_PROPERTY_OVERRIDES += config.disable_atlas=true
