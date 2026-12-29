@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only checks on a completed Holiday build. Never opens a device node."""
 from pathlib import Path
+import re
 import struct
 import sys
 
@@ -9,6 +10,16 @@ out = Path(sys.argv[1] if len(sys.argv) > 1 else "out/target/product/holiday")
 def check(condition, message):
     if not condition:
         raise SystemExit(message)
+
+board = (Path(__file__).resolve().parents[1] / "BoardConfig.mk").read_text()
+match = re.search(r"^BOARD_SYSTEMIMAGE_PARTITION_SIZE\s*:=\s*([0-9]+)\s*$", board, re.M)
+check(match, "Missing numeric system image limit")
+budget = int(match.group(1))
+if len(sys.argv) > 2:
+    check(sys.argv[2].isdigit(), "Expected p29 size in 512-byte sectors")
+    check(int(sys.argv[2]) * 512 >= budget, "p29 is smaller than the configured system image budget")
+else:
+    print("Physical size unverified. Confirm p29 has at least %d sectors." % (budget // 512))
 
 for image, limit in (("boot.img", 16777216), ("recovery.img", 16776192)):
     path = out / image
@@ -38,13 +49,13 @@ with system.open("rb") as stream:
     else:
         stream.seek(1080)
         check(stream.read(2) == b"\x53\xef", "Expected a sparse or ext4 system image")
-check(0 < size <= 838860800, "Expanded system image exceeds the HTC partition")
+check(0 < size <= budget, "Expanded system image exceeds the configured budget")
 print("system.img", size, "bytes expanded")
 for f in ("bin/htcbatt", "bin/ks", "bin/qcks", "bin/qmuxd", "bin/netmgrd",
           "etc/audio_policy.conf", "lib/hw/camera.default.so", "lib/hw/sensors.holiday.so",
           "lib/modules/bcmdhd.ko", "lib/hw/lights.msm8660.so", "lib/libgenlock.so",
           "lib/hw/gralloc.msm8660.so", "lib/hw/audio.primary.msm8660.so", "lib/hw/gps.holiday.so",
-          "lib/libholiday_vectors.so", "lib/libholiday_camera.so", "lib/libmemalloc.so",
+          "lib/libsurfaceflinger_client.so", "lib/libholiday_vectors.so", "lib/libholiday_camera.so", "lib/libmemalloc.so",
           "lib/libstlport.so", "lib/egl/libEGL_adreno200.so", "etc/firmware/fw_bcmdhd.bin"):
     check((out / "system" / f).is_file(), "Missing system/" + f)
 print("Image header, size and file checks passed. Hardware compatibility remains untested.")

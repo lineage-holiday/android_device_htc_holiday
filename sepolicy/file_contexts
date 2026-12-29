@@ -22,3 +22,5 @@
 /system/bin/netmgrd              u:object_r:holiday_netmgr_exec:s0
 /system/bin/(qcks|ks)            u:object_r:holiday_mdm_exec:s0
 /data/(radio|qcks)(/.*)?         u:object_r:radio_data_file:s0
+/dev/block/mmcblk0p34   u:object_r:userdata_block_device:s0
+/dev/block/mmcblk0p35   u:object_r:cache_block_device:s0

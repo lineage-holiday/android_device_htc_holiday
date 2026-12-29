@@ -24,9 +24,13 @@ for dependency in ("external/stlport/Android.mk", "external/tinyalsa/Android.mk"
 for key, value in {"TARGET_DEVICE": "holiday", "TARGET_CPU_VARIANT": "scorpion",
                    "TARGET_KERNEL_SOURCE": str(kernel), "BOARD_KERNEL_BASE": "0x48000000",
                    "BOARD_KERNEL_PAGESIZE": "2048", "POLICYVERS": "30",
-                   "BOARD_SYSTEMIMAGE_PARTITION_SIZE": "838860800"}.items():
+                   "TARGET_NEEDS_PLATFORM_TEXT_RELOCATIONS": "true"}.items():
     require(get(key) == value, "Unexpected " + key)
 
+budget = int(get("BOARD_SYSTEMIMAGE_PARTITION_SIZE"))
+require(budget > 0 and budget % int(get("BOARD_FLASH_BLOCK_SIZE")) == 0,
+        "System image budget must be flash-block aligned")
+print("System image budget %d bytes, requires at least %d sectors on p29" % (budget, budget // 512))
 config = kernel / "arch/arm/configs" / get("TARGET_KERNEL_CONFIG")
 require(config.is_file(), "Run tools/prepare.sh before checking the tree")
 for setting in ("CONFIG_MACH_HOLIDAY=y", "CONFIG_BCMDHD=m", "CONFIG_SECURITY_SELINUX=y"):

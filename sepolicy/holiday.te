@@ -43,3 +43,14 @@ allow holiday_mdm holiday_firmware:dir r_dir_perms;
 allow holiday_mdm holiday_firmware:file r_file_perms;
 allow holiday_mdm radio_data_file:dir rw_dir_perms;
 allow holiday_mdm radio_data_file:file create_file_perms;
+
+# Holiday's proprietary ARM libraries have DT_TEXTREL. The platform flag
+# relaxes a neverallow but does not grant execmod. Limit this exception to
+# system_file mappings for the clients of the legacy graphics and HAL stack.
+ifelse(target_needs_platform_text_relocations, `true', `
+  allow { surfaceflinger bootanim system_server zygote appdomain } system_file:file execmod;
+  allow { cameraserver mediaserver audioserver rild holiday_qmux } system_file:file execmod;
+')
+
+# Listen for power supply uevents from the kernel.
+allow holiday_battery self:netlink_kobject_uevent_socket { create bind read getattr setopt };

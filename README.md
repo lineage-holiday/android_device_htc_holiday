@@ -57,9 +57,21 @@ copy lengths, and ports the Celox SELinux policy 30 reader and extended ioctl
 permissions. It does not import Samsung board drivers or disable enforcement.
 
 Expected Android build output directory is `out/target/product/holiday/`.
-The mini phone product targets HTC's 800 MiB system partition. A full build
-must still confirm that the image fits. Never enlarge the configured size
-to bypass the build's size check.
+The provisional system image limit is 952 MiB (998244352 bytes). This
+assumes p29 has at least one decimal GB on the tested variant. Verify the
+partition label and size on the intended handset before flashing. From an
+authorized recovery with ADB, run the following from the build host.
+
+```bash
+adb shell cat /proc/emmc
+sectors=$(adb shell cat /sys/class/block/mmcblk0p29/size | tr -d '\r')
+python3 device/htc/holiday/tools/check-images.py out/target/product/holiday "$sectors"
+```
+
+Stop if p29 is not system or has fewer than 1949696 sectors. The build
+limit changes no partition boundaries. Sparse image file sizes do not
+establish the capacity. Rebuild boot and system together after policy
+changes. Confirm that the bootloader actually loads the new boot image.
 
 ## Kernel-only build
 

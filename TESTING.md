@@ -34,8 +34,24 @@ individual upstream projects and a partial Android 7.1.2 checkout.
   tags 0x48000100 and page size 2048. The test ramdisk contained only
   configuration and policy files. No boot image is distributed.
 - Exercised the image checker with that header and synthetic sparse-image
-  headers at and above the 800 MiB limit. It rejected the oversized case.
+  headers at and above the 952 MiB provisional limit. It rejected the oversized case.
   The checker only validates selected headers, sizes and installed paths.
+
+## First handset log
+
+The reported eng build reached enforcing Android userspace. SurfaceFlinger
+aborted 14 times after the EGL loader hit execmod denials. The device policy
+now permits text relocations on system_file for graphics clients including
+app domains and selected legacy HAL services. This weakens executable memory
+protections. SELinux remains enforcing. The policy also labels data and
+cache for fsck and allows the battery daemon to receive kernel events.
+A libgui alias supplies the legacy library name requested by libcamerapp.
+Camera ABI and display operation still require a handset test.
+
+The same log shows an invalid ELF header in the generated boot.oat under
+/data/dalvik-cache. Recheck after the restart loop stops. If it persists,
+check space and filesystem errors on /data before clearing only the Dalvik/ART
+cache in recovery. Avoid formatting data. Capture a fresh log from early boot.
 
 ## Open hardware work
 
