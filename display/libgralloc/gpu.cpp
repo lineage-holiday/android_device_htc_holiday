@@ -25,6 +25,7 @@
 
 #include "gr.h"
 #include "gpu.h"
+#include "holiday_fb.h"
 #include "memalloc.h"
 #include "alloc_controller.h"
 
@@ -74,14 +75,7 @@ int gpu_context_t::gralloc_alloc_framebuffer_locked(size_t size, int usage,
     //adreno needs FB size to be page aligned
     bufferSize = roundUpToPageSize(bufferSize);
 
-    if (numBuffers == 1) {
-        // If we have only one buffer, we never use page-flipping. Instead,
-        // we return a regular buffer which will be memcpy'ed to the main
-        // screen when post is called.
-        int newUsage = (usage & ~GRALLOC_USAGE_HW_FB) | GRALLOC_USAGE_HW_2D;
-        return gralloc_alloc_buffer(bufferSize, newUsage, pHandle, BUFFER_TYPE_UI,
-                                    m->fbFormat, m->info.xres, m->info.yres);
-    }
+    if (size > bufferSize) return -EINVAL;
 
     if (bufferMask >= ((1LU<<numBuffers)-1)) {
         // We ran out of buffers.
@@ -92,7 +86,9 @@ int gpu_context_t::gralloc_alloc_framebuffer_locked(size_t size, int usage,
     // Set the PMEM flag as well, since adreno
     // treats the FB memory as pmem
     intptr_t vaddr = intptr_t(m->framebuffer->base);
-    private_handle_t* hnd = new private_handle_t(dup(m->framebuffer->fd), bufferSize,
+    const int fd = dup(m->framebuffer->fd);
+    if (fd < 0) return -errno;
+    private_handle_t* hnd = new private_handle_t(fd, bufferSize,
                                                  private_handle_t::PRIV_FLAGS_USES_PMEM |
                                                  private_handle_t::PRIV_FLAGS_FRAMEBUFFER,
                                                  BUFFER_TYPE_UI, m->fbFormat, m->info.xres,
@@ -269,8 +265,9 @@ int gpu_context_t::alloc_impl(int w, int h, int format, int usage,
     err = genlock_create_lock((native_handle_t*)(*pHandle));
     if (err) {
         ALOGE("%s: genlock_create_lock failed", __FUNCTION__);
-        free_impl(reinterpret_cast<private_handle_t*>(pHandle));
-        return err;
+        free_impl(static_cast<const private_handle_t*>(*pHandle));
+        *pHandle = NULL;
+        return -EIO;
     }
     *pStride = alignedw;
     return 0;
@@ -279,10 +276,16 @@ int gpu_context_t::alloc_impl(int w, int h, int format, int usage,
 int gpu_context_t::free_impl(private_handle_t const* hnd) {
     private_module_t* m = reinterpret_cast<private_module_t*>(common.module);
     if (hnd->flags & private_handle_t::PRIV_FLAGS_FRAMEBUFFER) {
-        // free this buffer
-        const size_t bufferSize = m->finfo.line_length * m->info.yres;
-        int index = (hnd->base - m->framebuffer->base) / bufferSize;
-        m->bufferMask &= ~(1<<index);
+        uint32_t y;
+        if (!holiday::pageOffset(m->info, m->finfo, hnd->offset, &y)) return -EINVAL;
+        pthread_mutex_lock(&m->lock);
+        if (m->currentBuffer == hnd) {
+            genlock_unlock_buffer(m->currentBuffer);
+            m->currentBuffer = NULL;
+        }
+        m->bufferMask &= ~(1U << (y / m->info.yres));
+        pthread_mutex_unlock(&m->lock);
+        close(hnd->fd);
     } else {
         terminateBuffer(&m->base, const_cast<private_handle_t*>(hnd));
         sp<IMemAlloc> memalloc = mAllocCtrl->getAllocator(hnd->flags);

@@ -58,7 +58,9 @@ TARGET_HAS_LEGACY_CAMERA_HAL1 := true
 TARGET_NO_ADAPTIVE_PLAYBACK := true
 TARGET_NO_INITLOGO := true
 TARGET_PROVIDES_LIBLIGHTS := true
-NUM_FRAMEBUFFER_SURFACE_BUFFERS := 3
+# Nougat subtracts one to set the acquired count. Leave two of the
+# three physical pages for the producer and async queue.
+NUM_FRAMEBUFFER_SURFACE_BUFFERS := 2
 BOARD_EGL_WORKAROUND_BUG_10194508 := true
 TARGET_USE_PAN_DISPLAY := true
 USE_OPENGL_RENDERER := true

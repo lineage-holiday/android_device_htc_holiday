@@ -153,7 +153,8 @@ genlock_status_t genlock_create_lock(native_handle_t *buffer_handle)
         }
 
         // Create a new lock
-        genlock_lock lock;
+        genlock_lock lock = {};
+        lock.fd = -1;
         if (ioctl(fd, GENLOCK_IOC_NEW, NULL)) {
             ALOGE("%s: GENLOCK_IOC_NEW failed (error=%s)", __FUNCTION__,
                   strerror(errno));

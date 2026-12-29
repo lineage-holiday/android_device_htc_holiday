@@ -29,6 +29,7 @@ with tempfile.TemporaryDirectory() as tmp:
 
 for key, value in {"WITH_DEXPREOPT": "true", "WITH_DEXPREOPT_PIC": "true",
                    "WITH_DEXPREOPT_BOOT_IMG_ONLY": "true",
+                   "NUM_FRAMEBUFFER_SURFACE_BUFFERS": "2",
                    "TARGET_DEVICE": "holiday", "TARGET_CPU_VARIANT": "scorpion",
                    "TARGET_KERNEL_SOURCE": str(kernel), "BOARD_KERNEL_BASE": "0x48000000",
                    "BOARD_KERNEL_PAGESIZE": "2048", "POLICYVERS": "30",
@@ -42,10 +43,17 @@ require(budget == (2097151 * 512 // flash_block) * flash_block,
 print("System image budget %d bytes, requires at least %d sectors on p29" % (budget, budget // 512))
 config = kernel / "arch/arm/configs" / get("TARGET_KERNEL_CONFIG")
 require(config.is_file(), "Run tools/prepare.sh before checking the tree")
-for setting in ("CONFIG_MACH_HOLIDAY=y", "CONFIG_BCMDHD=m", "CONFIG_SECURITY_SELINUX=y"):
+for setting in ("CONFIG_MACH_HOLIDAY=y", "CONFIG_BCMDHD=m", "CONFIG_SECURITY_SELINUX=y",
+                "CONFIG_FB_MSM_TRIPLE_BUFFER=y", "CONFIG_MSM_KGSL=y",
+                "CONFIG_GENLOCK_MISCDEVICE=y", "CONFIG_ANDROID_BINDER_IPC=y"):
     require(setting in config.read_text().splitlines(), "Missing " + setting)
-subprocess.run(["git", "apply", "--reverse", "--check",
-                str((device / "kernel/holiday.patch").resolve())], cwd=kernel, check=True)
+for patch in ("holiday.patch", "holiday-debuggerd.patch"):
+    subprocess.run(["git", "apply", "--reverse", "--check",
+                    str((device / "kernel" / patch).resolve())], cwd=kernel, check=True)
+for panel in ("novatek", "orise"):
+    driver = kernel / ("drivers/video/msm/mipi_%s_cmd_qhd_pt.c" % panel)
+    require("pinfo.lcd.refx100 = 6096;" in driver.read_text(),
+            "Review framebuffer timing for " + panel)
 
 packages = set(get("PRODUCTS." + get("INTERNAL_PRODUCT") + ".PRODUCT_PACKAGES").split())
 needed = set("lights.msm8660 gralloc.msm8660 libmemalloc libgenlock gps.holiday libstlport "

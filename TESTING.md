@@ -151,3 +151,49 @@ adb logcat -b all -d | grep -E 'cannot locate symbol|Fatal signal|EI_CLASS|Gener
 If boot completes, test both cameras and screen rotation. If dex2oat
 still aborts, check free space, filesystem errors and the actual image
 paths before considering cache changes. Preserve user data.
+
+## Third handset log and kernel audit
+
+The 61-second Android log shows 13 distinct SurfaceFlinger processes failing
+in DispSync and VSyncThread with SIGFPE. The same service manager and radio
+processes persist between crashes. EGL initializes the Adreno 220 and the
+shader cache builds. This capture contains no kernel panic. It cannot rule
+out a separate reboot outside the capture interval.
+
+The framebuffer reported 1718449024 Hz. In the previous HAL,
+fb_var_screeninfo.reserved[4] reads past the four entries in the Nougat
+header. The first four bytes of the adjacent msmfb40_90201 ID interpreted
+as a little-endian word and converted to float match that value exactly.
+The HTC msm_fb driver does not provide FPS there. HWComposer_hwc1.cpp
+truncates 1e9 / fps to zero nanoseconds and then uses the period in a
+remainder operation. The two supported qHD command-mode panel drivers
+set lcd.refx100 to 6096. The HAL uses this 60.96 Hz driver setting for
+software vsync. Actual optical refresh has not been measured.
+
+The kernel advertises 540 x 960, virtual 544 x 2880, RGBA and three
+pages. The old setup asked for a taller mode using the visible width and
+requested unsupported color offsets. The new path validates the native
+mode and pans to rows 0, 960 or 1920 via FBIOPAN_DISPLAY. It keeps all
+three pages. The framework queue setting of 2 limits the consumer to
+one acquired buffer, leaving room for the producer and async slot.
+
+The kernel change addresses crash reporting only. For rt_tgsigqueueinfo,
+the sender must match both process and thread to replay SI_TKILL or
+nonnegative codes. A host test with stubbed signal delivery checked
+self, sibling, foreign and invalid targets. Real tombstone delivery still
+needs handset validation.
+
+Run the regression on a Linux host from the device directory.
+
+```bash
+c++ -std=c++11 -Wall -Wextra -Werror -fsanitize=undefined tools/test-framebuffer.cpp -o /tmp/holiday-fb-test
+/tmp/holiday-fb-test
+```
+
+Look for a 60.96 Hz refresh log and stable SurfaceFlinger PID. Confirm
+sys.boot_completed reaches 1. Check for pan errors, allocation failures
+and any new fatal signals. If uptime resets, capture /proc/last_kmsg
+from recovery if available and review for private information before
+sharing. The capture still shows the rild socket denial addressed in
+the previous policy change. Check that the new boot image is in use.
+Neither camera nor telephony success can be inferred from this log.

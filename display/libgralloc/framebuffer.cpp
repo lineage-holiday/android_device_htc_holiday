@@ -43,15 +43,7 @@
 #include <cutils/properties.h>
 #include <profiler.h>
 
-#define EVEN_OUT(x) if (x & 0x0001) {x--;}
-/** min of int a, b */
-static inline int min(int a, int b) {
-    return (a<b) ? a : b;
-}
-/** max of int a, b */
-static inline int max(int a, int b) {
-    return (a>b) ? a : b;
-}
+#include "holiday_fb.h"
 
 enum {
     PAGE_FLIP = 0x00000001,
@@ -74,7 +66,6 @@ static int fb_setSwapInterval(struct framebuffer_device_t* dev,
     if (property_interval >= 0)
         interval = property_interval;
 
-    fb_context_t* ctx = (fb_context_t*)dev;
     private_module_t* m = reinterpret_cast<private_module_t*>(
         dev->common.module);
     if (interval < dev->minSwapInterval || interval > dev->maxSwapInterval)
@@ -84,26 +75,11 @@ static int fb_setSwapInterval(struct framebuffer_device_t* dev,
     return 0;
 }
 
-static int fb_setUpdateRect(struct framebuffer_device_t* dev,
-                            int l, int t, int w, int h)
-{
-    if (((w|h) <= 0) || ((l|t)<0))
-        return -EINVAL;
-    fb_context_t* ctx = (fb_context_t*)dev;
-    private_module_t* m = reinterpret_cast<private_module_t*>(
-        dev->common.module);
-    m->info.reserved[0] = 0x54445055; // "UPDT";
-    m->info.reserved[1] = (uint16_t)l | ((uint32_t)t << 16);
-    m->info.reserved[2] = (uint16_t)(l+w) | ((uint32_t)(t+h) << 16);
-    return 0;
-}
-
 static int fb_post(struct framebuffer_device_t* dev, buffer_handle_t buffer)
 {
     if (private_handle_t::validate(buffer) < 0)
         return -EINVAL;
 
-    fb_context_t* ctx = (fb_context_t*) dev;
 
     private_handle_t *hnd = static_cast<private_handle_t*>
                             (const_cast<native_handle_t*>(buffer));
@@ -112,40 +88,30 @@ static int fb_post(struct framebuffer_device_t* dev, buffer_handle_t buffer)
         reinterpret_cast<private_module_t*>(dev->common.module);
 
 
-    if (hnd->flags & private_handle_t::PRIV_FLAGS_FRAMEBUFFER) {
-        genlock_lock_buffer(hnd, GENLOCK_READ_LOCK, GENLOCK_MAX_TIMEOUT);
+    if (!(hnd->flags & private_handle_t::PRIV_FLAGS_FRAMEBUFFER)) return -EINVAL;
 
-        const size_t offset = hnd->base - m->framebuffer->base;
-        // frame ready to be posted, signal so that hwc can update External
-        // display
-        pthread_mutex_lock(&m->fbPostLock);
-        m->currentOffset = offset;
-        m->fbPostDone = true;
-        pthread_cond_signal(&m->fbPostCond);
-        pthread_mutex_unlock(&m->fbPostLock);
+    uint32_t y;
+    if (!holiday::pageOffset(m->info, m->finfo, hnd->offset, &y)) return -EINVAL;
+    if (genlock_lock_buffer(hnd, GENLOCK_READ_LOCK, GENLOCK_MAX_TIMEOUT)
+            != GENLOCK_NO_ERROR) return -EIO;
 
-        m->info.activate = FB_ACTIVATE_VBL;
-        m->info.yoffset = offset / m->finfo.line_length;
-        if (ioctl(m->framebuffer->fd, FBIOPUT_VSCREENINFO, &m->info) == -1) {
-            ALOGE("FBIOPUT_VSCREENINFO failed");
-            genlock_unlock_buffer(hnd);
-            return -errno;
-        }
-
-        //Signals the composition thread to unblock and loop over if necessary
-        pthread_mutex_lock(&m->fbPanLock);
-        m->fbPanDone = true;
-        pthread_cond_signal(&m->fbPanCond);
-        pthread_mutex_unlock(&m->fbPanLock);
-
-        if (m->currentBuffer) {
-            genlock_unlock_buffer(m->currentBuffer);
-            m->currentBuffer = 0;
-        }
-
-        CALC_FPS();
-        m->currentBuffer = hnd;
+    // Change the visible page without asking msm_fb to reprogram the mode.
+    fb_var_screeninfo pan = m->info;
+    pan.activate = FB_ACTIVATE_VBL;
+    pan.xoffset = 0;
+    pan.yoffset = y;
+    if (ioctl(m->framebuffer->fd, FBIOPAN_DISPLAY, &pan) == -1) {
+        const int error = errno;
+        ALOGE("FBIOPAN_DISPLAY at row %u failed: %s", y, strerror(error));
+        genlock_unlock_buffer(hnd);
+        return -error;
     }
+
+    pthread_mutex_lock(&m->lock);
+    if (m->currentBuffer) genlock_unlock_buffer(m->currentBuffer);
+    m->currentBuffer = hnd;
+    pthread_mutex_unlock(&m->lock);
+    CALC_FPS();
     return 0;
 }
 
@@ -171,7 +137,7 @@ int mapFrameBufferLocked(struct private_module_t* module)
     int fd = -1;
     int i=0;
     char name[64];
-    char property[PROPERTY_VALUE_MAX];
+
 
     while ((fd==-1) && device_template[i]) {
         snprintf(name, 64, device_template[i], 0);
@@ -181,142 +147,36 @@ int mapFrameBufferLocked(struct private_module_t* module)
     if (fd < 0)
         return -errno;
 
-    struct fb_fix_screeninfo finfo;
-    if (ioctl(fd, FBIOGET_FSCREENINFO, &finfo) == -1)
-        return -errno;
-
-    struct fb_var_screeninfo info;
-    if (ioctl(fd, FBIOGET_VSCREENINFO, &info) == -1)
-        return -errno;
-
-    info.reserved[0] = 0;
-    info.reserved[1] = 0;
-    info.reserved[2] = 0;
-    info.xoffset = 0;
-    info.yoffset = 0;
-    info.activate = FB_ACTIVATE_NOW;
-
-    /* Interpretation of offset for color fields: All offsets are from the
-     * right, inside a "pixel" value, which is exactly 'bits_per_pixel' wide
-     * (means: you can use the offset as right argument to <<). A pixel
-     * afterwards is a bit stream and is written to video memory as that
-     * unmodified. This implies big-endian byte order if bits_per_pixel is
-     * greater than 8.
-     */
-
-    if(info.bits_per_pixel == 32) {
-        /*
-         * Explicitly request RGBA_8888
-         */
-#ifdef SEMC_RGBA_8888_OFFSET
-        info.red.offset     = 0;
-        info.green.offset   = 8;
-        info.blue.offset    = 16;
-        info.transp.offset  = 24;
-#else
-        info.red.offset     = 24;
-        info.green.offset   = 16;
-        info.blue.offset    = 8;
-        info.transp.offset  = 0;
-#endif
-        info.bits_per_pixel = 32;
-        info.red.length     = 8;
-        info.green.length   = 8;
-        info.blue.length    = 8;
-        info.transp.length  = 8;
-
-        /* Note: the GL driver does not have a r=8 g=8 b=8 a=0 config, so if we
-         * do not use the MDP for composition (i.e. hw composition == 0), ask
-         * for RGBA instead of RGBX. */
-        if (property_get("debug.sf.hw", property, NULL) > 0 &&
-                                                           atoi(property) == 0)
-            module->fbFormat = HAL_PIXEL_FORMAT_RGBX_8888;
-        else if(property_get("debug.composition.type", property, NULL) > 0 &&
-                (strncmp(property, "mdp", 3) == 0))
-            module->fbFormat = HAL_PIXEL_FORMAT_RGBX_8888;
-        else
-            module->fbFormat = HAL_PIXEL_FORMAT_RGBA_8888;
-    } else {
-        /*
-         * Explicitly request 5/6/5
-         */
-        info.bits_per_pixel = 16;
-        info.red.offset     = 11;
-        info.red.length     = 5;
-        info.green.offset   = 5;
-        info.green.length   = 6;
-        info.blue.offset    = 0;
-        info.blue.length    = 5;
-        info.transp.offset  = 0;
-        info.transp.length  = 0;
-        module->fbFormat = HAL_PIXEL_FORMAT_RGB_565;
+    fb_fix_screeninfo finfo = {};
+    fb_var_screeninfo info = {};
+    if (ioctl(fd, FBIOGET_FSCREENINFO, &finfo) == -1 ||
+            ioctl(fd, FBIOGET_VSCREENINFO, &info) == -1) {
+        const int error = errno;
+        close(fd);
+        return -error;
     }
 
-    //adreno needs 4k aligned offsets. Max hole size is 4096-1
-    int  size = roundUpToPageSize(info.yres * info.xres *
-                                                       (info.bits_per_pixel/8));
-
-    /*
-     * Request NUM_BUFFERS screens (at least 2 for page flipping)
-     */
-    int numberOfBuffers = (int)(finfo.smem_len/size);
-    ALOGV("num supported framebuffers in kernel = %d", numberOfBuffers);
-
-    if (property_get("debug.gr.numframebuffers", property, NULL) > 0) {
-        int num = atoi(property);
-        if ((num >= NUM_FRAMEBUFFERS_MIN) && (num <= NUM_FRAMEBUFFERS_MAX)) {
-            numberOfBuffers = num;
-        }
+    // Keep the kernel's native pitch and virtual height. Calculating pages
+    // from the visible width (540) makes the virtual height exceed smem_len.
+    if (!holiday::validMode(info, finfo)) {
+        ALOGE("Unsupported Holiday framebuffer %ux%u/%u virtual %ux%u pitch %u bytes %u pan %u",
+              info.xres, info.yres, info.bits_per_pixel, info.xres_virtual,
+              info.yres_virtual, finfo.line_length, finfo.smem_len, finfo.ypanstep);
+        close(fd);
+        return -EINVAL;
     }
-    if (numberOfBuffers > NUM_FRAMEBUFFERS_MAX)
-        numberOfBuffers = NUM_FRAMEBUFFERS_MAX;
-
-    ALOGV("We support %d buffers", numberOfBuffers);
-
-    //consider the included hole by 4k alignment
-    uint32_t line_length = (info.xres * info.bits_per_pixel / 8);
-    info.yres_virtual = (size * numberOfBuffers) / line_length;
-
-#ifndef NO_HW_VSYNC
-    struct msmfb_metadata metadata;
-
-    metadata.op = metadata_op_base_blend;
-    metadata.flags = 0;
-    metadata.data.blend_cfg.is_premultiplied = 1;
-    if(ioctl(fd, MSMFB_METADATA_SET, &metadata) == -1) {
-        ALOGW("MSMFB_METADATA_SET failed to configure alpha mode");
-    }
-#endif
-
-    uint32_t flags = PAGE_FLIP;
-    if (ioctl(fd, FBIOPUT_VSCREENINFO, &info) == -1) {
-        info.yres_virtual = size / line_length;
-        flags &= ~PAGE_FLIP;
-        ALOGW("FBIOPUT_VSCREENINFO failed, page flipping not supported");
-    }
-
-    if (info.yres_virtual < ((size * 2) / line_length) ) {
-        // we need at least 2 for page-flipping
-        info.yres_virtual = size / line_length;
-        flags &= ~PAGE_FLIP;
-        ALOGW("page flipping not supported (yres_virtual=%d, requested=%d)",
-              info.yres_virtual, info.yres*2);
-    }
-
-    if (ioctl(fd, FBIOGET_VSCREENINFO, &info) == -1)
-        return -errno;
+    module->fbFormat = HAL_PIXEL_FORMAT_RGBA_8888;
 
     if (int(info.width) <= 0 || int(info.height) <= 0) {
         // the driver doesn't return that information
-        // default to 160 dpi
-        info.width  = ((info.xres * 25.4f)/160.0f + 0.5f);
-        info.height = ((info.yres * 25.4f)/160.0f + 0.5f);
+        // Use the product density
+        info.width  = ((info.xres * 25.4f)/240.0f + 0.5f);
+        info.height = ((info.yres * 25.4f)/240.0f + 0.5f);
     }
 
     float xdpi = (info.xres * 25.4f) / info.width;
     float ydpi = (info.yres * 25.4f) / info.height;
-    //The reserved[4] field is used to store FPS by the driver.
-    float fps  = info.reserved[4];
+    const float fps = holiday::kPanelHz;
 
     ALOGI("using (fd=%d)\n"
           "id           = %s\n"
@@ -349,13 +209,7 @@ int mapFrameBufferLocked(struct private_module_t* module)
          );
 
 
-    if (ioctl(fd, FBIOGET_FSCREENINFO, &finfo) == -1)
-        return -errno;
-
-    if (finfo.smem_len <= 0)
-        return -errno;
-
-    module->flags = flags;
+    module->flags = PAGE_FLIP;
     module->info = info;
     module->finfo = finfo;
     module->xdpi = xdpi;
@@ -369,21 +223,20 @@ int mapFrameBufferLocked(struct private_module_t* module)
      * map the framebuffer
      */
 
-    int err;
-    module->numBuffers = info.yres_virtual / info.yres;
+    module->numBuffers = holiday::kPages;
     module->bufferMask = 0;
-    //adreno needs page aligned offsets. Align the fbsize to pagesize.
-    size_t fbSize = roundUpToPageSize(finfo.line_length * info.yres)*
-                    module->numBuffers;
+    size_t fbSize = finfo.line_length * info.yres * module->numBuffers;
+    void* vaddr = mmap(0, fbSize, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
+    if (vaddr == MAP_FAILED) {
+        const int error = errno;
+        ALOGE("Error mapping the framebuffer (%s)", strerror(error));
+        close(fd);
+        return -error;
+    }
     module->framebuffer = new private_handle_t(fd, fbSize,
                                         private_handle_t::PRIV_FLAGS_USES_PMEM,
                                         BUFFER_TYPE_UI,
                                         module->fbFormat, info.xres, info.yres);
-    void* vaddr = mmap(0, fbSize, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
-    if (vaddr == MAP_FAILED) {
-        ALOGE("Error mapping the framebuffer (%s)", strerror(errno));
-        return -errno;
-    }
     module->framebuffer->base = intptr_t(vaddr);
     memset(vaddr, 0, fbSize);
     module->currentOffset = 0;
@@ -456,13 +309,9 @@ int fb_device_open(hw_module_t const* module, const char* name,
             const_cast<int&>(dev->device.maxSwapInterval) =
                                                         PRIV_MAX_SWAP_INTERVAL;
             const_cast<int&>(dev->device.numFramebuffers) = m->numBuffers;
-            if (m->finfo.reserved[0] == 0x5444 &&
-                m->finfo.reserved[1] == 0x5055) {
-                dev->device.setUpdateRect = fb_setUpdateRect;
-                ALOGD("UPDATE_ON_DEMAND supported");
-            }
-
             *device = &dev->device.common;
+        } else {
+            free(dev);
         }
 
         // Close the gralloc module

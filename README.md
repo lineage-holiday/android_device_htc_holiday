@@ -16,6 +16,25 @@ If upgrading, back up your previous device directory outside the source
 tree and extract this one into a clean location. Reuse the prepared HTC
 kernel. Use a clean build output directory to avoid stale HALs.
 
+## Updating after the DispSync boot loop
+
+The latest change updates gralloc and SurfaceFlinger’s queue setting. Rebuild
+system and boot together from a fresh output directory. Updating only the
+kernel leaves the faulty display code in system. Run the preparation script
+even on the existing kernel fork. It recognizes the base patch and applies
+the included debuggerd fix if missing. The separate kernel patch is optional
+when using this script. No repartition or data wipe is needed for this change.
+
+After the build, verify the images and run the read-only capture below on
+the next boot. Confirm that the bootloader actually loads the matching boot
+image. See TESTING.md for expected log output.
+
+```bash
+python3 device/htc/holiday/tools/check-kernel.py
+python3 device/htc/holiday/tools/check-images.py out/target/product/holiday 2097151
+bash device/htc/holiday/tools/collect.sh > holiday-inventory.txt
+```
+
 ## Build from a clean source directory
 
 Use a Linux build host set up for Android 7.1 with OpenJDK 8, Python 2.7 as
@@ -27,7 +46,7 @@ the checkout and adjust the archive path below.
 ```bash
 repo init -u https://github.com/LineageOS/android.git -b cm-14.1
 mkdir -p device/htc .repo/local_manifests
-unzip /path/to/holiday-lineage-14.1-bringup.zip -d device/htc
+unzip /path/to/holiday-display-fix.zip -d device/htc
 cp device/htc/holiday/holiday.xml .repo/local_manifests/holiday.xml
 repo sync -c -j4
 bash device/htc/holiday/tools/prepare.sh
@@ -39,6 +58,7 @@ mka libcameraface libholiday_camera_sensors libholiday_adreno
 mka gralloc.msm8660 audio.primary.msm8660 gps.holiday libholiday_camera libholiday_vectors
 mka bootimage recoveryimage
 mka bacon
+python3 device/htc/holiday/tools/check-kernel.py
 python3 device/htc/holiday/tools/check-images.py
 ```
 
@@ -66,6 +86,7 @@ authorized recovery with ADB, run the following from the build host.
 ```bash
 adb shell cat /proc/emmc
 sectors=$(adb shell cat /sys/class/block/mmcblk0p29/size | tr -d '\r')
+python3 device/htc/holiday/tools/check-kernel.py
 python3 device/htc/holiday/tools/check-images.py out/target/product/holiday "$sectors"
 ```
 
@@ -78,7 +99,7 @@ changes. Confirm that the bootloader actually loads the new boot image.
 
 Use a fresh output directory for the first rebuild. The Linux build now
 precompiles the boot class path. Keep boot and system from the same build.
-Run the image checker above before testing. The camera conversion needs
+Run the image and kernel checkers above before testing. The camera conversion needs
 Python 3 and the exact vendor revision in holiday.xml. See TESTING.md for
 runtime checks and known limitations.
 
