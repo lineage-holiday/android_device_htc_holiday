@@ -57,8 +57,8 @@ copy lengths, and ports the Celox SELinux policy 30 reader and extended ioctl
 permissions. It does not import Samsung board drivers or disable enforcement.
 
 Expected Android build output directory is `out/target/product/holiday/`.
-The provisional system image limit is 952 MiB (998244352 bytes). This
-assumes p29 has at least one decimal GB on the tested variant. Verify the
+The measured p29 capacity is 2097151 sectors (1073741312 bytes). Rounding
+down to 128 KiB flash blocks gives a 1073610752-byte image limit. Verify the
 partition label and size on the intended handset before flashing. From an
 authorized recovery with ADB, run the following from the build host.
 
@@ -68,7 +68,7 @@ sectors=$(adb shell cat /sys/class/block/mmcblk0p29/size | tr -d '\r')
 python3 device/htc/holiday/tools/check-images.py out/target/product/holiday "$sectors"
 ```
 
-Stop if p29 is not system or has fewer than 1949696 sectors. The build
+Stop if p29 is not system or has fewer than 2096896 sectors. The build
 limit changes no partition boundaries. Sparse image file sizes do not
 establish the capacity. Rebuild boot and system together after policy
 changes. Confirm that the bootloader actually loads the new boot image.

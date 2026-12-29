@@ -34,7 +34,7 @@ individual upstream projects and a partial Android 7.1.2 checkout.
   tags 0x48000100 and page size 2048. The test ramdisk contained only
   configuration and policy files. No boot image is distributed.
 - Exercised the image checker with that header and synthetic sparse-image
-  headers at and above the 952 MiB provisional limit. It rejected the oversized case.
+  headers at and above the 1023.875 MiB limit. It rejected the oversized case.
   The checker only validates selected headers, sizes and installed paths.
 
 ## First handset log

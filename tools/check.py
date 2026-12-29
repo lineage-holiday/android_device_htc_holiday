@@ -28,8 +28,9 @@ for key, value in {"TARGET_DEVICE": "holiday", "TARGET_CPU_VARIANT": "scorpion",
     require(get(key) == value, "Unexpected " + key)
 
 budget = int(get("BOARD_SYSTEMIMAGE_PARTITION_SIZE"))
-require(budget > 0 and budget % int(get("BOARD_FLASH_BLOCK_SIZE")) == 0,
-        "System image budget must be flash-block aligned")
+flash_block = int(get("BOARD_FLASH_BLOCK_SIZE"))
+require(budget == (2097151 * 512 // flash_block) * flash_block,
+        "Check system budget against the measured p29 capacity")
 print("System image budget %d bytes, requires at least %d sectors on p29" % (budget, budget // 512))
 config = kernel / "arch/arm/configs" / get("TARGET_KERNEL_CONFIG")
 require(config.is_file(), "Run tools/prepare.sh before checking the tree")

@@ -40,9 +40,8 @@ TARGET_USERIMAGES_USE_EXT4 := true
 BOARD_FLASH_BLOCK_SIZE := 131072
 BOARD_BOOTIMAGE_PARTITION_SIZE := 16777216
 BOARD_RECOVERYIMAGE_PARTITION_SIZE := 16776192
-# Provisional 952 MiB image budget for handsets with at least 1 decimal GB
-# on p29. Confirm the sector count before flashing. This does not resize p29.
-BOARD_SYSTEMIMAGE_PARTITION_SIZE := 998244352
+# p29 reports 2097151 sectors of 512 bytes. Round down to 8191 flash blocks.
+BOARD_SYSTEMIMAGE_PARTITION_SIZE := 1073610752
 # Do not generate userdata or cache images from unverified sizes.
 BOARD_HAS_NO_MISC_PARTITION := true
 BOARD_HAS_NO_SELECT_BUTTON := true
