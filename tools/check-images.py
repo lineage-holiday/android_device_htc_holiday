@@ -55,7 +55,7 @@ for f in ("bin/htcbatt", "bin/ks", "bin/qcks", "bin/qmuxd", "bin/netmgrd",
           "etc/audio_policy.conf", "lib/hw/camera.default.so", "lib/hw/sensors.holiday.so",
           "lib/modules/bcmdhd.ko", "lib/hw/lights.msm8660.so", "lib/libgenlock.so",
           "lib/hw/gralloc.msm8660.so", "lib/hw/audio.primary.msm8660.so", "lib/hw/gps.holiday.so",
-          "lib/libsurfaceflinger_client.so", "lib/libholiday_vectors.so", "lib/libholiday_camera.so", "lib/libmemalloc.so",
+          "lib/libsurfaceflinger_client.so", "lib/libholiday_vectors.so", "lib/libholiday_camera.so", "lib/libmemalloc.so", "lib/libholiday_adreno.so",
           "lib/libstlport.so", "lib/egl/libEGL_adreno200.so", "etc/firmware/fw_bcmdhd.bin"):
     check((out / "system" / f).is_file(), "Missing system/" + f)
 print("Image header, size and file checks passed. Hardware compatibility remains untested.")

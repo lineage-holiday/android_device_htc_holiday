@@ -105,3 +105,16 @@ The tree permits legacy text relocations and allows non-PIE execution
 for /system/bin/qmuxd, netmgrd, qcks and ks. These exceptions weaken
 exploit mitigations. The Android release and kernel are obsolete.
 Keep this on a test phone and use another device for emergency calls.
+
+## Second handset log
+
+The EGL and GLES libraries load. SurfaceFlinger then crashes 11 times,
+with nine visible errors resolving the old getDisplayInfo call in
+eglsubAndroid.so. The Adreno shim supplies the two DPI values this driver
+reads, using 240 dpi as an approximation. Its ARM export matches the HTC
+import. Host checks covered the two offsets, adjacent bytes and invalid
+inputs. Rebuild the 32-bit dynamic linker and system image together.
+Check for the disappearance of the missing symbol and confirm that
+SurfaceFlinger stays up. The camera face library also needs the legacy
+SensorManager singleton ABI. ART reports invalid boot.oat headers twice.
+Neither of those issues is resolved by this display change.

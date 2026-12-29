@@ -41,7 +41,7 @@ subprocess.run(["git", "apply", "--reverse", "--check",
 
 packages = set(get("PRODUCTS." + get("INTERNAL_PRODUCT") + ".PRODUCT_PACKAGES").split())
 needed = set("lights.msm8660 gralloc.msm8660 libmemalloc libgenlock gps.holiday libstlport "
-             "audio.primary.msm8660 holiday_firmware_links libholiday_camera libholiday_vectors".split())
+             "audio.primary.msm8660 holiday_firmware_links libholiday_camera libholiday_vectors libholiday_adreno".split())
 require(not needed - packages, "Missing packages " + str(sorted(needed - packages)))
 copies = {}
 for entry in get("PRODUCT_COPY_FILES").split():
