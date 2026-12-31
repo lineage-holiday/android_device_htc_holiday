@@ -64,6 +64,8 @@ NUM_FRAMEBUFFER_SURFACE_BUFFERS := 2
 BOARD_EGL_WORKAROUND_BUG_10194508 := true
 TARGET_USE_PAN_DISPLAY := true
 USE_OPENGL_RENDERER := true
+# The shared libril uses Samsung's struct layouts. See libril/Android.mk.
+BOARD_PROVIDES_LIBRIL := true
 BOARD_HAVE_BLUETOOTH := true
 BOARD_HAVE_BLUETOOTH_BCM := true
 BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR := device/htc/holiday/bluetooth
