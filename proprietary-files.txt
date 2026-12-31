@@ -77,4 +77,5 @@ bin/qmuxd
 bin/netmgrd
 bin/qcks
 bin/ks
+bin/rmt_storage
 bin/htcbatt

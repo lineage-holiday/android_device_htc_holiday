@@ -12,7 +12,10 @@ PRODUCT_PROPERTY_OVERRIDES += \
     ro.sys.fw.bg_apps_limit=8 \
     wifi.interface=wlan0 \
     ro.bt.bdaddr_path=/sys/module/htc_bdaddress/parameters/bdaddress \
-    rild.libpath=/system/lib/libril-qc-qmi-1.so
+    rild.libpath=/system/lib/libril-qc-qmi-1.so \
+    ro.use_data_netmgrd=true \
+    persist.data_netmgrd_nint=11 \
+    ro.ril.set.mtusize=1410
 
 PRODUCT_PACKAGES += \
     lights.msm8660 gralloc.msm8660 libmemalloc libgenlock gps.holiday libstlport \

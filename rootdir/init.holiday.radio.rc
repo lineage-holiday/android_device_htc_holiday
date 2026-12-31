@@ -18,18 +18,27 @@ service qmuxd /system/bin/qmuxd
     group radio system inet
     oneshot
 
+# Sets up the rmnet_sdio data interfaces. Drops to the radio user by itself.
 service netmgrd /system/bin/netmgrd
     class main
-    group radio inet net_admin net_raw
-    disabled
+    group radio system inet net_admin net_raw
     oneshot
 
-# The external MDM loader reads device-specific radio partitions. Leave it
-# stopped until the original handset layout and EFS backups are verified.
+# Serves the modem's reads and writes of its own EFS partitions. Without it the
+# modem stalls on its first write and never reports the SIM. Arguments are
+# st1 st2 radio_config fsg mdm_efs1 mdm_efs2 mdm_config.
+service rmt_storage /system/bin/rmt_storage /dev/block/mmcblk0p25 /dev/block/mmcblk0p26 /dev/block/mmcblk0p19 NULL /dev/block/mmcblk0p27 /dev/block/mmcblk0p28 /dev/block/mmcblk0p20
+    class core
+    user root
+    group root system
+
+# Powers up the external MDM9200 modem and uploads its firmware. The modem only
+# answered when this ran early in boot. Needs the full path to find ks. Do not
+# run it again later: resetting a running modem makes the kernel reboot.
 service holiday_mdm /system/bin/qcks l
-    class main
+    class late_start
+    user root
     group radio system
-    disabled
     oneshot
 
 service htcbatt /system/bin/htcbatt

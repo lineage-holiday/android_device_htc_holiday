@@ -95,9 +95,15 @@ require("import /init.holiday.radio.rc" in Path(copies["root/init.holiday.rc"]).
 for name, part in (("adsp", 21), ("modem", 17), ("mdm", 18)):
     prefix = "mount vfat /dev/block/mmcblk0p%d /firmware/%s ro " % (part, name)
     require(any(line.strip().startswith(prefix) for line in radio.splitlines()), "Check mount " + name)
-for name in ("holiday_mdm", "netmgrd"):
+for name in ("holiday_mdm", "rmt_storage", "netmgrd"):
     section = radio.partition("service " + name + " ")[2].split("\nservice ")[0]
-    require("disabled" in section.split(), "Unexpected autostart of " + name)
+    require(section and "disabled" not in section.split(), "Missing autostart of " + name)
+# The modem's own partitions. A wrong number here would let it write elsewhere.
+command = radio.partition("service rmt_storage ")[2].splitlines()[0].split()
+require(command == ["/system/bin/rmt_storage"] +
+        ["NULL" if n is None else "/dev/block/mmcblk0p%d" % n for n in (25, 26, 19, None, 27, 28, 20)],
+        "Check the rmt_storage partitions")
+require(get("BOARD_PROVIDES_LIBRIL") == "true", "The HTC RIL needs the libril in this tree")
 for path in device.rglob("*.xml"):
     ET.parse(str(path))
 rows = [line.split() for line in Path(copies["root/fstab.holiday"]).read_text().splitlines()

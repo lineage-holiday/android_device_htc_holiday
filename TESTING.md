@@ -69,10 +69,8 @@ cache in recovery. Avoid formatting data. Capture a fresh log from early boot.
 4. **Cellular and GPS.** Init attempts read-only ADSP, modem and MDM mounts
    on p21, p17 and p18. Check the original firmware layout and filenames.
    The tree starts qmuxd and htcbatt and uses the platform RIL service.
-   The legacy qcks loader references possible EFS partitions p20, p27 and
-   p28. Leave holiday_mdm and netmgrd disabled. No raw EFS permissions
-   or remote storage service are supplied. A modem port needs the stock
-   partition map, verified backups, storage protocol and RIL ABI checks.
+   The qcks loader, rmt_storage and netmgrd start at boot. See "Modem
+   bring-up" below for what was tested and what was not.
    Test the AMSS 50000 GPS service only after validating the RPC endpoints.
 5. **Camera and sensors.** Legacy HAL1 and sensor binaries use per-library
    compatibility code. Verify dynamic loading, preview, capture, orientation,
@@ -128,7 +126,7 @@ The input digest restricts this conversion to the pinned HTC library.
 The original vendor source stays unchanged. All five adapter exports matched
 the generated ARM library's imports. Loading the HAL and capturing photos
 still require testing. The radio client can now create its QMUX socket.
-Modem loading remains disabled.
+Modem loading was still disabled at that point.
 
 Two dex2oat processes abort after a newer process starts generating the same
 boot image. This suggests overlapping compilation during restarts. On Linux,
@@ -235,3 +233,44 @@ Warnings for already loaded libraries are expected. If the device freezes,
 capture-restart.py can show whether Android processes restart while kernel
 uptime continues. If uptime resets, save /proc/last_kmsg from recovery if
 available. An ADB disconnect alone cannot establish a kernel reboot.
+
+## Modem bring-up
+
+Tested by hand on a Bell Raider (BM___001) with root adb, before the changes
+here were built:
+
+* The phone's /proc/emmc names p19 radio_config, p20 mdm9k_config, p25 and p26
+  modem_st1/2, p27 and p28 mdm_efs1/2. These match the paths in qcks.
+* `qcks l` started about 9 to 11 seconds after boot uploads all images and
+  exits with 0 at about 23 seconds. Started minutes later, the modem never
+  answered. The baseband version and IMEI could then be read.
+* Without rmt_storage the modem stalls on an EFS write and RADIO_POWER hangs.
+  With it, serving copies of the partitions, RADIO_POWER completes and the
+  RIL reports a SIM status change.
+* netmgrd starts before the modem and waits for it. Its libraries need the
+  text relocation exception, and qmuxd has to be allowed to set
+  ril.qcril.qmuxd.init.state, which netmgrd polls.
+
+The RIL library registers as version 6 but differs from Android 7 in ways
+that libril/ handles. Sizes were read from the library's code.
+
+| Data | HTC | Stock hardware/ril in this tree |
+|---|---|---|
+| Radio on | 13 | 10, higher values drop the connection |
+| SIM status | 280 bytes | 440 bytes, with Samsung retry counters |
+| Signal strength | 56 bytes, two extra words before LTE | 48 bytes for version 6 |
+| Data call list entry | 28 bytes, no interface name | 36 bytes |
+
+Not tested: the new libril itself, SIM detection, registration, calls, SMS,
+mobile data, call audio, and the new SELinux domains. LTE is not enabled as
+the preferred network mode.
+
+After flashing boot and system from the same build, collect:
+
+```bash
+adb shell 'getprop | grep -E "init.svc.(rmt|holiday_mdm|netmgrd|qmuxd|ril)|gsm.(version.baseband|sim.state)"'
+adb shell 'dmesg | grep -E "avc.*holiday|avc.*rild"'
+adb logcat -b radio -d
+```
+
+Radio logs contain the IMEI and SIM identifiers. Remove them before sharing.

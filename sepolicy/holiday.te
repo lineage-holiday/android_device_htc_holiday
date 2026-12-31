@@ -1,6 +1,8 @@
 type holiday_firmware, fs_type, contextmount_type;
 type holiday_mdm_device, dev_type;
 type holiday_battery_device, dev_type;
+type holiday_rmt_device, dev_type;
+type holiday_radio_block_device, dev_type;
 allow init holiday_firmware:dir { search getattr };
 allow ueventd holiday_firmware:dir r_dir_perms;
 allow ueventd holiday_firmware:file r_file_perms;
@@ -25,8 +27,17 @@ type holiday_netmgr, domain;
 type holiday_netmgr_exec, exec_type, file_type;
 init_daemon_domain(holiday_netmgr)
 net_domain(holiday_netmgr)
-allow holiday_netmgr self:capability { net_admin net_raw };
+allow holiday_netmgr self:capability { net_admin net_raw setuid setgid };
 allow holiday_netmgr self:netlink_route_socket { create_socket_perms nlmsg_write };
+allow holiday_netmgr self:netlink_generic_socket create_socket_perms;
+allow holiday_netmgr proc_net:file rw_file_perms;
+# Runs "ip addr flush" through sh.
+allow holiday_netmgr { shell_exec system_file }:file rx_file_perms;
+# net.rmnet_sdioN.* carries the DNS servers and gateway.
+set_prop(holiday_netmgr, net_radio_prop)
+# qmuxd sets ril.qcril.qmuxd.init.state once it is ready. netmgrd waits for it.
+set_prop(holiday_qmux, radio_prop)
+get_prop(holiday_netmgr, radio_prop)
 allow { holiday_qmux holiday_netmgr } radio_device:chr_file rw_file_perms;
 allow { holiday_qmux holiday_netmgr } radio_data_file:dir rw_dir_perms;
 allow { holiday_qmux holiday_netmgr } radio_data_file:sock_file create_file_perms;
@@ -43,13 +54,30 @@ allow holiday_mdm holiday_firmware:dir r_dir_perms;
 allow holiday_mdm holiday_firmware:file r_file_perms;
 allow holiday_mdm radio_data_file:dir rw_dir_perms;
 allow holiday_mdm radio_data_file:file create_file_perms;
+# qcks copies the modem's EFS and configuration into /data/qcks for upload.
+allow holiday_mdm block_device:dir search;
+allow holiday_mdm holiday_radio_block_device:blk_file r_file_perms;
+# It runs ks, sh and chmod as child processes.
+allow holiday_mdm { shell_exec toolbox_exec }:file rx_file_perms;
+allow holiday_mdm log_device:chr_file w_file_perms;
+
+# Writes the modem's EFS partitions on the modem's behalf.
+type holiday_rmt, domain;
+type holiday_rmt_exec, exec_type, file_type;
+init_daemon_domain(holiday_rmt)
+allow holiday_rmt holiday_rmt_device:chr_file rw_file_perms;
+allow holiday_rmt block_device:dir search;
+allow holiday_rmt holiday_radio_block_device:blk_file rw_file_perms;
+allow holiday_rmt log_device:chr_file w_file_perms;
+# Lowers its own oom_adj.
+allow holiday_rmt self:capability sys_resource;
 
 # Holiday's proprietary ARM libraries have DT_TEXTREL. The platform flag
 # relaxes a neverallow but does not grant execmod. Limit this exception to
 # system_file mappings for the clients of the legacy graphics and HAL stack.
 ifelse(target_needs_platform_text_relocations, `true', `
   allow { surfaceflinger bootanim system_server zygote appdomain } system_file:file execmod;
-  allow { cameraserver mediaserver audioserver rild holiday_qmux } system_file:file execmod;
+  allow { cameraserver mediaserver audioserver rild holiday_qmux holiday_netmgr } system_file:file execmod;
 ')
 
 # Listen for power supply uevents from the kernel.

@@ -32,4 +32,5 @@
 /dev/mdm                  0660 system system
 /dev/tty_sdio_00          0660 system system
 /dev/ttyHSL1              0660 system system
+/dev/rmt_storage          0600 root root
 /dev/audience_a1026*      0660 system audio
