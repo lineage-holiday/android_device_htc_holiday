@@ -150,7 +150,7 @@ flashable Android boot image.
 | Boot header | 2048-byte pages, base 0x48000000, ramdisk 0x49000000 |
 | eMMC | boot p22, recovery p23, system p29, data p34, cache p35 |
 | Removable storage | SDCC3 via vold |
-| Wi-Fi | BCM4330 B1 firmware, bcmdhd module, calibration from /proc/calibration |
+| Wi-Fi | BCM4330 B1 or B2 firmware by chip revision, bcmdhd module in the boot ramdisk, calibration from /proc/calibration |
 
 The old tree's 20,044,333,056-byte userdata value is implausible for a
 16 GB Raider. No cache or userdata image size is assumed. The legacy FAT

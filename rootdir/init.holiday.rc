@@ -5,7 +5,8 @@ on fs
     mount_all /fstab.holiday
 
 on post-fs
-    insmod /system/lib/modules/bcmdhd.ko
+    # Runs after /system is mounted, since probing reads the firmware from there.
+    insmod /lib/modules/bcmdhd.ko fwb1_path=/system/etc/firmware/fw_bcm4330_b1.bin fwb2_path=/system/etc/firmware/fw_bcm4330_b2.bin
     chown system wifi /sys/module/bcmdhd/parameters/firmware_path
 
 on post-fs-data

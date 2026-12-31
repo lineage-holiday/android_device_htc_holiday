@@ -70,6 +70,9 @@ BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR := device/htc/holiday/bluetooth
 
 # Android init must use init_module(2) on Linux 3.0.
 KERNEL_HAS_FINIT_MODULE := false
+# bcmdhd.ko only loads on the exact kernel build it came from (vermagic holds
+# the kernel git hash). Ship it in the boot ramdisk so the two cannot diverge.
+NEED_KERNEL_MODULE_ROOT := true
 BOARD_WLAN_DEVICE := bcmdhd
 BOARD_HOSTAPD_DRIVER := NL80211
 BOARD_WPA_SUPPLICANT_DRIVER := NL80211

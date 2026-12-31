@@ -26,8 +26,8 @@ def inflate(blob, marker, limit):
 
 out = Path(sys.argv[1] if len(sys.argv) > 1 else 'out/target/product/holiday')
 boot = out / 'boot.img'
-module = out / 'system/lib/modules/bcmdhd.ko'
-require(boot.is_file() and module.is_file(), "Expected boot.img and system/lib/modules/bcmdhd.ko")
+module = out / 'root/lib/modules/bcmdhd.ko'
+require(boot.is_file() and module.is_file(), "Expected boot.img and root/lib/modules/bcmdhd.ko")
 with boot.open('rb') as stream:
     header = stream.read(2048)
     require(len(header) == 2048 and header[:8] == b'ANDROID!', "Missing Android boot header")
@@ -37,6 +37,8 @@ with boot.open('rb') as stream:
     require(0 < size < 16777216 and rsize > 0, "Invalid kernel or ramdisk size")
     zimage = stream.read(size)
     require(len(zimage) == size and zimage[36:40] == b'\x18\x28\x6f\x01', "Expected ARM zImage")
+    stream.seek(page + (size + page - 1) // page * page)
+    ramdisk = inflate(stream.read(rsize), b'', 64 << 20)
 raw = inflate(zimage, b'', 32 << 20)
 config = set(inflate(raw, b'IKCFG_ST', 1 << 20).decode().splitlines())
 expected = {'CONFIG_' + name + '=y' for name in (
@@ -50,5 +52,6 @@ version = re.search(rb'Linux version ([^ \0]+) ', raw)
 require(version, 'Missing kernel release')
 release = version.group(1)
 require(b'vermagic=' + release + b' ' in module.read_bytes(), 'bcmdhd.ko kernel release mismatch')
+require(module.read_bytes() in ramdisk, 'boot.img ramdisk lacks the current bcmdhd.ko')
 print('Kernel and WLAN release:', release.decode())
 print('Holiday boot geometry and', len(expected), 'embedded kernel settings passed.')
