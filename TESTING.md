@@ -270,14 +270,19 @@ cause 33, which looks like a plan or APN problem but was not one here.
 
 With SELinux permissive while data connected, netmgrd stayed up in its own
 domain and pda.bell.ca passed DNS, HTTP and HTTPS over HSDPA. Turning
-mobile data off and on reconnected in about 7 seconds. The only denials that mattered were netlink_socket and packet_socket. Both are now
-allowed; the build with those rules has not been tested.
+mobile data off and on reconnected in about 7 seconds. The only denials that
+mattered were netlink_socket and packet_socket. Both are allowed since
+3d8a14b, and data works on that build with SELinux enforcing. The phone
+starts on 3G and moves to LTE after a few minutes.
+
+The SIM reads as absent until the modem has loaded. Android took its arrival
+for a SIM swap and asked for a restart. config_hotswapCapable now turns that
+prompt off, for real SIM swaps too. This is not yet tested in a build.
 
 Do not restart netmgrd or ril-daemon by hand when testing data. The modem
 firmware crashed once right after that, and the kernel then reboots.
 
-Not tested: calls, SMS, MMS and call audio. LTE is not enabled as the
-preferred network mode.
+Not tested: calls, SMS, MMS and call audio.
 
 After flashing boot and system from the same build, collect:
 
