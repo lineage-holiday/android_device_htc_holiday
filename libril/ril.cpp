@@ -2705,6 +2705,24 @@ static int responseSetupDataCall(Parcel &p, void *response, size_t responselen)
     return responseStringsWithVersion(4, p, response, responselen);
 }
 
+static int responseRaw(Parcel &p, void *response, size_t responselen) {
+    if (response == NULL && responselen != 0) {
+        RLOGE("invalid response: NULL with responselen != 0");
+        return RIL_ERRNO_INVALID_RESPONSE;
+    }
+
+    // The java code reads -1 size as null byte array
+    if (response == NULL) {
+        p.writeInt32(-1);
+    } else {
+        p.writeInt32(responselen);
+        p.write(response, responselen);
+    }
+
+    return 0;
+}
+
+
 static int responseSIM_IO(Parcel &p, void *response, size_t responselen) {
     if (response == NULL) {
         RLOGE("invalid response: NULL");
