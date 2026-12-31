@@ -77,4 +77,9 @@ for f in ("lib/egl/libGLESv2_adreno200.so", "lib/libcameraface.so", "lib/libholi
           "lib/libsurfaceflinger_client.so", "lib/libholiday_vectors.so", "lib/libholiday_camera.so", "lib/libmemalloc.so", "lib/libholiday_adreno.so",
           "lib/libstlport.so", "lib/egl/libEGL_adreno200.so", "etc/firmware/fw_bcmdhd.bin"):
     check((out / "system" / f).is_file(), "Missing system/" + f)
+# The HTC driver chooses revision-specific names after probing the chip.
+for mode in ('', 'apsta_', 'p2p_'):
+    for rev in ('b1', 'b2'):
+        fw = out / "system/etc/firmware" / ("fw_bcm4330_" + mode + rev + ".bin")
+        check(fw.is_file() and fw.stat().st_size > 0, "Missing or empty " + str(fw))
 print("Image header, size and file checks passed. Hardware compatibility remains untested.")
