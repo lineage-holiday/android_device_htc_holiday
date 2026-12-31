@@ -9,6 +9,8 @@
 /dev/msm_pcm_(in|out)    u:object_r:audio_device:s0
 /dev/msm_dsps            u:object_r:sensors_device:s0
 /dev/pmem                        u:object_r:gpu_device:s0
+/dev/pmem_adsp[0-9]*             u:object_r:gpu_device:s0
+/dev/gemini[0-9]+                u:object_r:camera_device:s0
 /dev/pmem_(smipool|camera).*     u:object_r:camera_device:s0
 /dev/msm_camera(/.*)?            u:object_r:camera_device:s0
 /dev/audience_a1026.*            u:object_r:audio_device:s0

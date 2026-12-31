@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Video is encoded by Google's software codecs, which this phone can only
+     manage up to 480p. Raise this if the hardware encoder is ever enabled.
+     HTC's camera library turns 30 fps into 31, and recording fails unless
+     the profile says 31 as well. -->
+<MediaSettings>
+    <CamcorderProfiles cameraId="0">
+        <EncoderProfile quality="qcif" fileFormat="3gp" duration="60">
+            <Video codec="h264" bitRate="192000" width="176" height="144" frameRate="31" />
+            <Audio codec="amrnb" bitRate="12200" sampleRate="8000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="cif" fileFormat="mp4" duration="60">
+            <Video codec="h264" bitRate="1200000" width="352" height="288" frameRate="31" />
+            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="480p" fileFormat="mp4" duration="60">
+            <Video codec="h264" bitRate="2000000" width="720" height="480" frameRate="31" />
+            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="timelapseqcif" fileFormat="3gp" duration="60">
+            <Video codec="h264" bitRate="192000" width="176" height="144" frameRate="31" />
+            <Audio codec="amrnb" bitRate="12200" sampleRate="8000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="timelapsecif" fileFormat="mp4" duration="60">
+            <Video codec="h264" bitRate="1200000" width="352" height="288" frameRate="31" />
+            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="timelapse480p" fileFormat="mp4" duration="60">
+            <Video codec="h264" bitRate="2000000" width="720" height="480" frameRate="31" />
+            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
+        </EncoderProfile>
+        <ImageEncoding quality="95" />
+        <ImageEncoding quality="80" />
+        <ImageEncoding quality="70" />
+        <ImageDecoding memCap="20000000" />
+    </CamcorderProfiles>
+    <CamcorderProfiles cameraId="1">
+        <EncoderProfile quality="qcif" fileFormat="3gp" duration="60">
+            <Video codec="h264" bitRate="192000" width="176" height="144" frameRate="31" />
+            <Audio codec="amrnb" bitRate="12200" sampleRate="8000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="cif" fileFormat="mp4" duration="60">
+            <Video codec="h264" bitRate="1200000" width="352" height="288" frameRate="31" />
+            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="480p" fileFormat="mp4" duration="60">
+            <Video codec="h264" bitRate="2000000" width="720" height="480" frameRate="31" />
+            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="timelapseqcif" fileFormat="3gp" duration="60">
+            <Video codec="h264" bitRate="192000" width="176" height="144" frameRate="31" />
+            <Audio codec="amrnb" bitRate="12200" sampleRate="8000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="timelapsecif" fileFormat="mp4" duration="60">
+            <Video codec="h264" bitRate="1200000" width="352" height="288" frameRate="31" />
+            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
+        </EncoderProfile>
+        <EncoderProfile quality="timelapse480p" fileFormat="mp4" duration="60">
+            <Video codec="h264" bitRate="2000000" width="720" height="480" frameRate="31" />
+            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
+        </EncoderProfile>
+        <ImageEncoding quality="95" />
+        <ImageEncoding quality="80" />
+        <ImageEncoding quality="70" />
+        <ImageDecoding memCap="20000000" />
+    </CamcorderProfiles>
+    <EncoderOutputFileFormat name="3gp" />
+    <EncoderOutputFileFormat name="mp4" />
+    <VideoEncoderCap name="h264" enabled="true" minBitRate="64000" maxBitRate="2000000"
+        minFrameWidth="176" maxFrameWidth="720" minFrameHeight="144" maxFrameHeight="480"
+        minFrameRate="1" maxFrameRate="31" />
+    <VideoEncoderCap name="h263" enabled="true" minBitRate="64000" maxBitRate="128000"
+        minFrameWidth="176" maxFrameWidth="176" minFrameHeight="144" maxFrameHeight="144"
+        minFrameRate="1" maxFrameRate="31" />
+    <VideoEncoderCap name="m4v" enabled="true" minBitRate="32000" maxBitRate="64000"
+        minFrameWidth="176" maxFrameWidth="176" minFrameHeight="144" maxFrameHeight="144"
+        minFrameRate="1" maxFrameRate="15" />
+    <AudioEncoderCap name="aac" enabled="true" minBitRate="8000" maxBitRate="96000"
+        minSampleRate="8000" maxSampleRate="48000" minChannels="1" maxChannels="1" />
+    <AudioEncoderCap name="amrwb" enabled="true" minBitRate="6600" maxBitRate="23050"
+        minSampleRate="16000" maxSampleRate="16000" minChannels="1" maxChannels="1" />
+    <AudioEncoderCap name="amrnb" enabled="true" minBitRate="4750" maxBitRate="12200"
+        minSampleRate="8000" maxSampleRate="8000" minChannels="1" maxChannels="1" />
+    <VideoDecoderCap name="wmv" enabled="false" />
+    <AudioDecoderCap name="wma" enabled="false" />
+</MediaSettings>

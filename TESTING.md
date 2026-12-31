@@ -121,6 +121,25 @@ SurfaceFlinger stays up. The camera face library also needs the legacy
 SensorManager singleton ABI. ART reports invalid boot.oat headers twice.
 Neither of those issues is resolved by this display change.
 
+## Camera bring-up
+
+Tested on the handset with SELinux enforcing and temporary labels: the HAL
+opens both cameras, and the Camera app starts the video mode preview.
+
+- media_profiles.xml must exist or the Camera app crashes at launch. It
+  lists 31 fps because HTC's library turns 30 into 31 and recording rejects
+  a mismatch.
+- Preview buffers come from /dev/pmem_adsp and JPEG encoding uses
+  /dev/gemini0. Both need the labels in sepolicy/file_contexts.
+- camera2.portability.force_api=1 also selects the old photo module in the
+  Camera app. The camera2 emulation failed with EGL error 0x3005 here, so
+  other camera2 apps may show no preview.
+- Recording sound opened every DSP port and rebooted the phone until the
+  capture routing fix in sound/soc/msm_1x/msm8x60-pcm.c.
+
+Photo capture, the front camera in the app and complete video recordings
+still need testing with a build that has these changes.
+
 ## Camera and ART follow-up
 
 The camera adapter maps HTC's 36-byte singleton allocation to a borrowed

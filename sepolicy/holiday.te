@@ -12,6 +12,8 @@ allow cameraserver camera_device:chr_file rw_file_perms;
 allow cameraserver gpu_device:chr_file rw_file_perms;
 allow mediaserver camera_device:dir r_dir_perms;
 allow mediaserver camera_device:chr_file rw_file_perms;
+# The camera library only checks that /dev/oncrpc exists.
+allow { cameraserver mediaserver } gps_device:dir { getattr search };
 
 type holiday_battery, domain;
 type holiday_battery_exec, exec_type, file_type;

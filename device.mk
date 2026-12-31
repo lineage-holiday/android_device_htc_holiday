@@ -27,6 +27,7 @@ PRODUCT_COPY_FILES += \
     $(foreach f,$(wildcard $(LOCAL_PATH)/keylayout/*.kl $(LOCAL_PATH)/idc/*.idc),$(f):system/usr/$(patsubst $(LOCAL_PATH)/%,%,$(f))) \
     $(foreach f,$(wildcard $(LOCAL_PATH)/dsp/*.* $(LOCAL_PATH)/dsp/soundimage/*),$(f):system/etc/$(patsubst $(LOCAL_PATH)/dsp/%,%,$(f))) \
     $(LOCAL_PATH)/configs/media_codecs.xml:system/etc/media_codecs.xml \
+    $(LOCAL_PATH)/configs/media_profiles.xml:system/etc/media_profiles.xml \
     $(foreach f,audio telephony video_le,frameworks/av/media/libstagefright/data/media_codecs_google_$(f).xml:system/etc/media_codecs_google_$(f).xml)
 
 holiday_features := handheld_core_hardware android.hardware.location.gps android.hardware.wifi android.hardware.bluetooth \

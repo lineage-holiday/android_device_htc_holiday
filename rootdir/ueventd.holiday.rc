@@ -14,6 +14,7 @@
 /dev/msm_dsps             0660 system system
 /dev/htc_batt             0660 system system
 /dev/msm_camera/*         0660 system camera
+/dev/gemini*              0660 system camera
 /dev/pmem_smipool*        0660 system camera
 /dev/pmem_camera*         0660 system camera
 /dev/oncrpc/*             0660 system system
