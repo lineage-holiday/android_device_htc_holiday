@@ -29,7 +29,11 @@ init_daemon_domain(holiday_netmgr)
 net_domain(holiday_netmgr)
 allow holiday_netmgr self:capability { net_admin net_raw setuid setgid };
 allow holiday_netmgr self:netlink_route_socket { create_socket_perms nlmsg_write };
-allow holiday_netmgr self:netlink_generic_socket create_socket_perms;
+# Linux 3.0 has no separate class for NETLINK_GENERIC and checks it as
+# netlink_socket. netmgrd aborts if it cannot open this one.
+allow holiday_netmgr self:netlink_socket create_socket_perms;
+# Opened on the rmnet interface once a data call connects.
+allow holiday_netmgr self:packet_socket create_socket_perms;
 allow holiday_netmgr proc_net:file rw_file_perms;
 # Runs "ip addr flush" through sh.
 allow holiday_netmgr { shell_exec system_file }:file rx_file_perms;

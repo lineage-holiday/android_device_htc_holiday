@@ -11,8 +11,9 @@ Check [TESTING.md](TESTING.md) for what was built and what remains.
 This revision adds PMEM graphics, tinyalsa audio, Qualcomm RPC GPS,
 camera and sensor compatibility libraries and read-only firmware mounts.
 The external modem is now started at boot, with HTC's storage server and
-network manager and a libril that matches HTC's RIL. Calls, SMS, mobile data
-and emergency calling are untested. Do not rely on them. Back up p19, p20,
+network manager and a libril that matches HTC's RIL. Mobile data was tested
+on 3G only. Calls, SMS and emergency calling are untested. Do not rely on
+them. Back up p19, p20,
 p25, p26, p27 and p28 before the first boot, since the modem writes to them.
 
 If upgrading, back up your previous device directory outside the source

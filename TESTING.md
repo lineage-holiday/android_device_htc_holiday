@@ -261,9 +261,23 @@ that libril/ handles. Sizes were read from the library's code.
 | Signal strength | 56 bytes, two extra words before LTE | 48 bytes for version 6 |
 | Data call list entry | 28 bytes, no interface name | 36 bytes |
 
-Not tested: the new libril itself, SIM detection, registration, calls, SMS,
-mobile data, call audio, and the new SELinux domains. LTE is not enabled as
-the preferred network mode.
+On the build made from a6a0fa9 the SIM is detected, the phone registers on
+Bell (302610, HSDPA), and the baseband version and IMEI are shown. Mobile
+data failed: netmgrd aborted about 30 seconds after boot because SELinux
+denied its NETLINK_GENERIC socket, which Linux 3.0 checks as netlink_socket.
+Without netmgrd, SETUP_DATA_CALL takes about 160 seconds and then fails with
+cause 33, which looks like a plan or APN problem but was not one here.
+
+With SELinux permissive while data connected, netmgrd stayed up in its own
+domain and pda.bell.ca passed DNS, HTTP and HTTPS over HSDPA. Turning
+mobile data off and on reconnected in about 7 seconds. The only denials that mattered were netlink_socket and packet_socket. Both are now
+allowed; the build with those rules has not been tested.
+
+Do not restart netmgrd or ril-daemon by hand when testing data. The modem
+firmware crashed once right after that, and the kernel then reboots.
+
+Not tested: calls, SMS, MMS and call audio. LTE is not enabled as the
+preferred network mode.
 
 After flashing boot and system from the same build, collect:
 
