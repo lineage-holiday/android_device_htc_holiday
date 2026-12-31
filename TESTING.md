@@ -66,6 +66,10 @@ cache in recovery. Avoid formatting data. Capture a fresh log from early boot.
    to load the acoustic library. Verify card numbers, amplifier switching,
    speaker and headset at low volume, microphone capture and call routing.
    Bluetooth SCO is unverified.
+   The HAL is audio/ in this tree, not hardware/qcom/audio. If the speaker is
+   silent, play something and check `dmesg | grep set_amp`: it should print
+   `ON reg1=82, reg2=0`. Kernels before the tpa2051d3 bounds fix could load
+   random amplifier settings at boot (reg1=6 was seen on a silent Raider).
 4. **Cellular and GPS.** Init attempts read-only ADSP, modem and MDM mounts
    on p21, p17 and p18. Check the original firmware layout and filenames.
    The tree starts qmuxd and htcbatt and uses the platform RIL service.
