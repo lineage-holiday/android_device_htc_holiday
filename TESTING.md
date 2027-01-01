@@ -220,6 +220,16 @@ With equivalent instructions patched into temporary copies of both libraries,
 21 screencap runs leaked nothing, the screenshot key saved a correct image,
 and camera preview and rotation still worked. Long use is not tested.
 
+## FLAC and other FFmpeg formats
+
+24-bit FLAC would not play. Lineage sends it to OMX.ffmpeg.flac.decoder, which
+was loaded, but ACodec only uses decoders listed in media_codecs.xml, and ours
+did not include media_codecs_ffmpeg.xml. It now does, after the Google lists so
+those stay preferred. This also registers the other FFmpeg decoders (ALAC, APE,
+WMA, AC3, DTS and some video formats), which are not tested.
+
+With the changed file mounted over the original, a 24-bit 48 kHz FLAC played.
+
 ## Camera and ART follow-up
 
 The camera adapter maps HTC's 36-byte singleton allocation to a borrowed
