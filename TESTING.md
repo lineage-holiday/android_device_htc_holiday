@@ -172,6 +172,21 @@ With the label and the feature applied by hand, Bluetooth switched on and off
 repeatedly and found devices nearby. The init label and the longer limit need
 a build. Pairing, audio, calls, file transfer and sleep are not tested.
 
+## Accelerometer
+
+The gyroscope worked, but the accelerometer alone gave no readings. Without
+the gyroscope, the HTC HAL reads it on a timer from /dev/timerirq, and it finds
+that file through a Gingerbread SortedVector. Nougat's libutils calls a
+different vtable slot to compare the keys. That slot held an empty stub, so the
+lookup failed and the start ioctl went to an unrelated file descriptor.
+
+libholiday_vectors now forwards the slot to the HAL's own do_compare().
+libholiday_camera shares the source but keeps the empty stub, since the camera
+works with it.
+
+With the same instructions patched into a temporary copy of the library, the
+accelerometer gave readings every 70 ms on its own, and stopped in sleep.
+
 ## Camera and ART follow-up
 
 The camera adapter maps HTC's 36-byte singleton allocation to a borrowed

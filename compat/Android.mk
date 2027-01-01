@@ -15,6 +15,7 @@ include $(BUILD_SHARED_LIBRARY)
 include $(CLEAR_VARS)
 LOCAL_MODULE := libholiday_vectors
 LOCAL_SRC_FILES := VectorImpl.cpp
+LOCAL_CFLAGS := -DHOLIDAY_FORWARD_DO_COMPARE
 LOCAL_CPPFLAGS += -include atomic
 include $(BUILD_SHARED_LIBRARY)
 

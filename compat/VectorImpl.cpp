@@ -14,7 +14,23 @@
  * limitations under the License.
  */
 
+#ifdef HOLIDAY_FORWARD_DO_COMPARE
+/*
+ * Gingerbread's VectorImpl has eight reserved virtuals between
+ * do_move_backward() and SortedVectorImpl::do_compare(). Nougat's has none, so
+ * libutils calls slot 8 to compare items, which in a Gingerbread vtable is
+ * reservedVectorImpl1(). Forward that call to the real do_compare() in slot 16;
+ * otherwise every SortedVector and KeyedVector lookup fails.
+ */
+extern "C" int _ZN7android10VectorImpl19reservedVectorImpl1Ev(
+        const void* self, const void* lhs, const void* rhs) {
+    typedef int (*compare_t)(const void*, const void*, const void*);
+    const compare_t* const vtable = *static_cast<const compare_t* const*>(self);
+    return vtable[16](self, lhs, rhs);
+}
+#else
 extern "C" void _ZN7android10VectorImpl19reservedVectorImpl1Ev(void) { };
+#endif
 extern "C" void _ZN7android10VectorImpl19reservedVectorImpl2Ev(void) { };
 extern "C" void _ZN7android10VectorImpl19reservedVectorImpl3Ev(void) { };
 extern "C" void _ZN7android10VectorImpl19reservedVectorImpl4Ev(void) { };
