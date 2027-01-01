@@ -259,6 +259,30 @@ With only that flag patched in a temporary copy of libmemalloc, the wizard
 reached its last page with 16 buffers in ashmem, and both checked screenshots
 were correct. Skipped Wi-Fi in that run. Long use is not tested.
 
+## Modem crashes and network type
+
+The phone can reboot while idle. This is not a kernel panic: the external LTE
+modem reports a fatal error and mdm.c then restarts the phone ("MDM FATAL!").
+/proc/last_kmsg ends with the modem's own message, the same one each time:
+
+    [Q6FW] MODEM_FW_VOYAGER.20.12.15.05 (mpi_taskq.cc:00502) Task queue at add
+
+The fault is inside the modem firmware and its trigger is not proven. Recorded
+crashes came 182, 224 and 264 seconds after boot. LTE is the suspect: the last
+one came about two minutes after the modem apparently joined LTE, which was
+weak. In tests the phone stayed up for 40 minutes, almost all on HSDPA, but it
+also once stayed up for 7 minutes on LTE.
+
+Android could not keep the phone off LTE. The RIL cannot report the supported
+radio types, so every network type change was dropped ("Abort, unknown RAF").
+config_radio_access_family now supplies them. Android then applies its default,
+3G preferred (0), so LTE is off unless chosen in Settings. To make LTE the
+default, set ro.telephony.default_network=9.
+
+Tested with the value patched into a temporary framework-res.apk: the modem
+accepted and reported modes 0, 9 and 11. It did not rejoin LTE within 9 minutes
+of allowing it again. Whether 3G stops the crashes needs days of use.
+
 ## Camera and ART follow-up
 
 The camera adapter maps HTC's 36-byte singleton allocation to a borrowed

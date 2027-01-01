@@ -39,4 +39,8 @@
          first reads as absent and then appears. Without this, that is taken
          for a SIM swap and a "Restart your device" dialog is shown. -->
     <bool name="config_hotswapCapable">true</bool>
+
+    <!-- The HTC RIL cannot report which radio types it supports. Without this,
+         Android drops every attempt to change the preferred network type. -->
+    <string translatable="false" name="config_radio_access_family">GSM|WCDMA|LTE</string>
 </resources>
