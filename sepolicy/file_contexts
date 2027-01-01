@@ -35,3 +35,4 @@
 /dev/block/mmcblk0p34   u:object_r:userdata_block_device:s0
 /dev/block/mmcblk0p35   u:object_r:cache_block_device:s0
 /sys/android_camera2/htcwc       u:object_r:sysfs_camera_id:s0
+/sys/devices/platform/holiday_rfkill/rfkill/rfkill0/state u:object_r:sysfs_bluetooth_writable:s0

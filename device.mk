@@ -31,6 +31,7 @@ PRODUCT_COPY_FILES += \
     $(foreach f,audio telephony video_le,frameworks/av/media/libstagefright/data/media_codecs_google_$(f).xml:system/etc/media_codecs_google_$(f).xml)
 
 holiday_features := handheld_core_hardware android.hardware.location.gps android.hardware.wifi android.hardware.bluetooth \
+    android.hardware.bluetooth_le \
     android.hardware.telephony.gsm android.hardware.touchscreen.multitouch.distinct \
     android.hardware.sensor.accelerometer android.hardware.sensor.light \
     android.hardware.sensor.proximity android.hardware.sensor.gyroscope android.hardware.sensor.compass
@@ -42,6 +43,8 @@ $(call inherit-product, frameworks/native/build/phone-xhdpi-1024-dalvik-heap.mk)
 PRODUCT_COPY_FILES += device/htc/holiday/configs/audio_policy.conf:system/etc/audio_policy.conf
 PRODUCT_PROPERTY_OVERRIDES += camera2.portability.force_api=1 camera.hal1.plain_video=1
 PRODUCT_PROPERTY_OVERRIDES += camera.hal1.id_node=/sys/android_camera2/htcwc
+# Loading the chip firmware took over 8 seconds, the default limit, on a busy phone.
+PRODUCT_PROPERTY_OVERRIDES += bluetooth.enable_timeout_ms=11000
 PRODUCT_PACKAGES += tinyplay tinycap tinymix
 PRODUCT_PACKAGES += holiday_firmware_links
 PRODUCT_COPY_FILES += device/htc/holiday/rootdir/init.holiday.radio.rc:root/init.holiday.radio.rc

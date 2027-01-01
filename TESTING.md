@@ -157,6 +157,21 @@ Photos and a 640x480 video with sound (about 21 fps) worked on the handset
 with temporary patched copies of the libraries. The preview buffer wait could
 only be tested by building it.
 
+## Bluetooth bring-up
+
+- SELinux denied Bluetooth the rfkill state node, so the BCM4330 stayed
+  without power and every HCI reset timed out. init now labels the node.
+- Bluetooth then stopped at BLE_ON. BluetoothManagerService only continues to
+  ON after it binds the GATT service, and it skips that without the
+  bluetooth_le feature. The chip reports Bluetooth 4.0 with LE, so the
+  feature is now declared.
+- Startup takes about 2 seconds, but took 8.5 on a busy phone. The stack's
+  limit is 8, so bluetooth.enable_timeout_ms raises it to 11.
+
+With the label and the feature applied by hand, Bluetooth switched on and off
+repeatedly and found devices nearby. The init label and the longer limit need
+a build. Pairing, audio, calls, file transfer and sleep are not tested.
+
 ## Camera and ART follow-up
 
 The camera adapter maps HTC's 36-byte singleton allocation to a borrowed
