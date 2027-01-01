@@ -104,7 +104,7 @@ class PmemAshmemController : public IAllocController {
     ~PmemAshmemController();
 
     private:
-    android::sp<IMemAlloc> mPmemUserspaceAlloc;
+    android::sp<IMemAlloc> mPmemAlloc;
     android::sp<IMemAlloc> mAshmemAlloc;
     android::sp<IAllocController> mPmemKernelCtrl;
 

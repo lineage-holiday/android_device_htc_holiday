@@ -159,35 +159,36 @@ int gralloc_register_buffer(gralloc_module_t const* module,
      * out-of-line
      */
 
-    // if this handle was created in this process, then we keep it as is.
+    // Only handles received over binder get here, never the allocator's own.
+    // A buffer allocated by this process can also come back through another
+    // one. Its base and genlock fd then belong to that other process, so set
+    // it up like any other handle.
     private_handle_t* hnd = (private_handle_t*)handle;
-    if (hnd->pid != getpid()) {
+    hnd->base = 0;
+    void *vaddr;
+    int err = gralloc_map(module, handle, &vaddr);
+    if (err) {
+        ALOGE("%s: gralloc_map failed", __FUNCTION__);
+        return err;
+    }
+
+    // Reset the genlock private fd flag in the handle
+    hnd->genlockPrivFd = -1;
+
+    // Check if there is a valid lock attached to the handle.
+    if (-1 == hnd->genlockHandle) {
+        ALOGE("%s: the lock is invalid.", __FUNCTION__);
+        gralloc_unmap(module, handle);
         hnd->base = 0;
-        void *vaddr;
-        int err = gralloc_map(module, handle, &vaddr);
-        if (err) {
-            ALOGE("%s: gralloc_map failed", __FUNCTION__);
-            return err;
-        }
+        return -EINVAL;
+    }
 
-        // Reset the genlock private fd flag in the handle
-        hnd->genlockPrivFd = -1;
-
-        // Check if there is a valid lock attached to the handle.
-        if (-1 == hnd->genlockHandle) {
-            ALOGE("%s: the lock is invalid.", __FUNCTION__);
-            gralloc_unmap(module, handle);
-            hnd->base = 0;
-            return -EINVAL;
-        }
-
-        // Attach the genlock handle
-        if (GENLOCK_NO_ERROR != genlock_attach_lock((native_handle_t *)handle)) {
-            ALOGE("%s: genlock_attach_lock failed", __FUNCTION__);
-            gralloc_unmap(module, handle);
-            hnd->base = 0;
-            return -EINVAL;
-        }
+    // Attach the genlock handle
+    if (GENLOCK_NO_ERROR != genlock_attach_lock((native_handle_t *)handle)) {
+        ALOGE("%s: genlock_attach_lock failed", __FUNCTION__);
+        gralloc_unmap(module, handle);
+        hnd->base = 0;
+        return -EINVAL;
     }
     return 0;
 }
@@ -206,21 +207,17 @@ int gralloc_unregister_buffer(gralloc_module_t const* module,
 
     private_handle_t* hnd = (private_handle_t*)handle;
 
-    // never unmap buffers that were created in this process
-    if (hnd->pid != getpid()) {
-        if (hnd->base != 0) {
-            gralloc_unmap(module, handle);
-        }
-        hnd->base = 0;
-        // Release the genlock
-        if (-1 != hnd->genlockHandle) {
-            return genlock_release_lock((native_handle_t *)handle);
-        } else {
-            ALOGE("%s: there was no genlock attached to this buffer", __FUNCTION__);
-            return -EINVAL;
-        }
+    if (hnd->base != 0) {
+        gralloc_unmap(module, handle);
     }
-    return 0;
+    hnd->base = 0;
+    // Release the genlock
+    if (-1 != hnd->genlockHandle) {
+        return genlock_release_lock((native_handle_t *)handle);
+    } else {
+        ALOGE("%s: there was no genlock attached to this buffer", __FUNCTION__);
+        return -EINVAL;
+    }
 }
 
 int terminateBuffer(gralloc_module_t const* module,

@@ -263,7 +263,11 @@ sp<IMemAlloc> PmemKernelController::getAllocator(int flags)
 
 PmemAshmemController::PmemAshmemController()
 {
-    mPmemUserspaceAlloc = new PmemUserspaceAlloc();
+    // PmemUserspaceAlloc revokes the memory from every process as soon as the
+    // allocating process frees its handle. SurfaceFlinger does that right away
+    // for buffers whose queue lives in another process, such as screenshots.
+    // With one allocation per file, the kernel frees it after the last user.
+    mPmemAlloc = new PmemKernelAlloc(DEVICE_PMEM);
     mAshmemAlloc = new AshmemAlloc();
     mPmemKernelCtrl = new PmemKernelController();
 }
@@ -309,7 +313,7 @@ int PmemAshmemController::allocate(alloc_data& data, int usage,
     // default to EBI heap, so that bypass
     // can work. We can fall back to system
     // heap if we run out.
-    ret = mPmemUserspaceAlloc->alloc_buffer(data);
+    ret = mPmemAlloc->alloc_buffer(data);
 
     // Fallback
     if(ret >= 0 ) {
@@ -330,7 +334,7 @@ sp<IMemAlloc> PmemAshmemController::getAllocator(int flags)
 {
     sp<IMemAlloc> memalloc;
     if (flags & private_handle_t::PRIV_FLAGS_USES_PMEM)
-        memalloc = mPmemUserspaceAlloc;
+        memalloc = mPmemAlloc;
     else if (flags & private_handle_t::PRIV_FLAGS_USES_PMEM_ADSP)
         memalloc = mPmemKernelCtrl->getAllocator(flags);
     else if (flags & private_handle_t::PRIV_FLAGS_USES_ASHMEM)

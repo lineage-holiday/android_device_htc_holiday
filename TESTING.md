@@ -199,6 +199,27 @@ nomic_headset_stereo_rx with the headphone amplifier on. The kernel change
 needs a build. Headsets with a microphone, their buttons and calls over them
 are not tested.
 
+## Screenshots
+
+Screenshots failed for two reasons, both in gralloc. They affected any buffer
+that SurfaceFlinger allocates for a queue in another process.
+
+- The handle came back to SurfaceFlinger with its own pid, so gralloc skipped
+  registering it and used the other process's genlock descriptor number. That
+  only worked when the number happened to match. Every received handle is now
+  registered.
+- The userspace pmem allocator unmapped the buffer everywhere once
+  SurfaceFlinger freed its handle, milliseconds after allocating it. The
+  reader saw zeros, so even "successful" screenshots were blank. Buffers now
+  come from the kernel's pmem allocator, one file each, and stay valid until
+  the last user closes them.
+
+ro.bq.gpu_to_cpu_unsupported is not needed, and skews the image on this GPU.
+
+With equivalent instructions patched into temporary copies of both libraries,
+21 screencap runs leaked nothing, the screenshot key saved a correct image,
+and camera preview and rotation still worked. Long use is not tested.
+
 ## Camera and ART follow-up
 
 The camera adapter maps HTC's 36-byte singleton allocation to a borrowed
