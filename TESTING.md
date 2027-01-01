@@ -279,6 +279,11 @@ config_radio_access_family now supplies them. Android then applies its default,
 3G preferred (0), so LTE is off unless chosen in Settings. To make LTE the
 default, set ro.telephony.default_network=9.
 
+The Settings menu only lists LTE if config_enabled_lte is set, which a second
+overlay, for packages/services/Telephony, now does. With the value patched into a
+temporary TeleService.apk, the menu listed LTE, 3G and 2G, and choosing LTE and
+then 3G changed the setting. It did not join LTE in the 20 seconds allowed.
+
 Tested with the value patched into a temporary framework-res.apk: the modem
 accepted and reported modes 0, 9 and 11. It did not rejoin LTE within 9 minutes
 of allowing it again. Whether 3G stops the crashes needs days of use.
