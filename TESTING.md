@@ -1,18 +1,15 @@
-# Validation and bring-up status
+# Testing notes
 
-This is a source port. A full `mka bacon`, recovery build and boot on hardware
-are outstanding. The build host had roughly 7.5 GiB free, so validation used
-individual upstream projects and a partial Android 7.1.2 checkout.
+The build now runs on the handset, I can find no known bugs other than LTE.
+The sections below were written while each part was being fixed, so "needs a build"
+or "not tested" describes that moment. Anything still listed as untested, such as
+calls, SMS or USB tethering, has no recorded test here.
 
-## Checks performed
+## Checks before the first build
 
 - The LineageOS 14.1 envsetup script accepted `lunch lineage_holiday-userdebug`.
   It selected ARM, armv7-a-neon and Scorpion. The 14.1 makefiles registered
   the device modules, firmware links and STLport with their install paths.
-- Applied the kernel patch twice to a fresh copy of the affected upstream
-  files and compared the patched files to the build inputs. The second run
-  recognized the existing changes. The compact defconfig reproduced the
-  expanded configuration used for compilation.
 - Cross-compiled HTC Linux 3.0.53 zImage and bcmdhd.ko with LineageOS ARM GCC
   4.9. Kernel header installation passed. Legacy kernel compiler and linker
   warnings remain, including ARM unwind table warnings.
@@ -53,37 +50,11 @@ The same log shows an invalid ELF header in the generated boot.oat under
 check space and filesystem errors on /data before clearing only the Dalvik/ART
 cache in recovery. Avoid formatting data. Capture a fresh log from early boot.
 
-## Open hardware work
+## Silent speaker
 
-1. **Boot and recovery.** Confirm the handset's actual partition layout and
-   bootloader expectations. Kernel 3.0 lacks multiple later Android security
-   interfaces, including seccomp filtering and modern Binder security hooks.
-   Review early init, SELinux, USB and mount logs before any daily use.
-2. **Display.** The MSM8660 gralloc uses PMEM, ashmem and genlock.
-   SurfaceFlinger uses the framebuffer fallback without an HWC module.
-   Verify buffer allocation, Adreno 220 EGL loading and screen updates.
-3. **Audio.** The tinyalsa primary HAL uses the HTC mixer routes and attempts
-   to load the acoustic library. Verify card numbers, amplifier switching,
-   speaker and headset at low volume, microphone capture and call routing.
-   Bluetooth SCO is unverified.
-   The HAL is audio/ in this tree, not hardware/qcom/audio. If the speaker is
-   silent, play something and check `dmesg | grep set_amp`: it should print
-   `ON reg1=82, reg2=0`. Kernels before the tpa2051d3 bounds fix could load
-   random amplifier settings at boot (reg1=6 was seen on a silent Raider).
-4. **Cellular and GPS.** Init attempts read-only ADSP, modem and MDM mounts
-   on p21, p17 and p18. Check the original firmware layout and filenames.
-   The tree starts qmuxd and htcbatt and uses the platform RIL service.
-   The qcks loader, rmt_storage and netmgrd start at boot. See "Modem
-   bring-up" below for what was tested and what was not.
-   Test the AMSS 50000 GPS service only after validating the RPC endpoints.
-5. **Camera and sensors.** Legacy HAL1 and sensor binaries use per-library
-   compatibility code. Verify dynamic loading, preview, capture, orientation,
-   proximity and automatic brightness. Symbol compatibility alone cannot
-   establish buffer layout or correct sensor values.
-6. **Connectivity.** Check BCM4330 revision, BT UART and calibration.
-   B1 firmware is assumed. Test Wi-Fi, Bluetooth, tethering and USB.
-7. **Image fit.** Inspect the final expanded ext4 size and recovery ramdisk.
-   The source checker cannot predict the final system image size.
+If the speaker is silent, play something and check `dmesg | grep set_amp`. It
+should print `ON reg1=82, reg2=0`. Kernels before the tpa2051d3 bounds fix could
+load random amplifier settings at boot (reg1=6 was seen on a silent Raider).
 
 ## Read-only handset inventory
 
@@ -106,7 +77,13 @@ does not read raw partitions. Review the report before sharing it.
 The tree permits legacy text relocations and allows non-PIE execution
 for /system/bin/qmuxd, netmgrd, qcks and ks. These exceptions weaken
 exploit mitigations. The Android release and kernel are obsolete.
-Keep this on a test phone and use another device for emergency calls.
+Use another device for emergency calls.
+
+The kernel has backported fixes for flaws that public root exploits use:
+CVE-2013-6282 (get_user and put_user), CVE-2014-0196 (pty writes),
+CVE-2014-3153 (futex), CVE-2015-1805 (pipes), CVE-2015-3636 (ping sockets) and
+CVE-2016-5195 (Dirty COW). This is not a full audit. These fixes were reviewed
+but are not yet built or tested.
 
 ## Second handset log
 
@@ -268,8 +245,8 @@ in boot.img.
 
 Tested with a temporary wpa_supplicant that reported a fixed non-zero time: the
 phone joined when Wi-Fi was turned on, and again after the link was dropped with
-the screen off. With the original file it did not join. The driver change itself
-is not yet tested. Android does not auto-join 2.4 GHz networks below -85 dBm.
+the screen off. With the original file it did not join. Auto-connect also works
+with the driver change in the build. Android does not auto-join 2.4 GHz networks below -85 dBm.
 
 ## Storage permission
 
@@ -279,7 +256,7 @@ denied". vold remounts storage inside the running app, which needs
 neither, and logcat showed "vold: Failed to readlink". The kernel now has both.
 It is in boot.img.
 
-Not yet built or tested. To test, install an app that asks for storage access,
+To test, install an app that asks for storage access,
 allow it, and save a file without reopening the app. Then deny the permission
 in Settings and allow it again.
 

@@ -23,7 +23,7 @@ All paths below refer to GitHub. The local manifest pins the external build depe
 | [CyanogenMod/android_frameworks_native](https://github.com/CyanogenMod/android_frameworks_native/tree/jellybean) | jellybean | Binder MemoryHeapPmem, alongside Celox MemoryBase and VectorImpl |
 | [CyanogenMod/android_frameworks_av](https://github.com/CyanogenMod/android_frameworks_av/tree/jellybean/camera) | jellybean | CameraParameters constants and legacy methods |
 
-The patch includes changes from the Celox kernel under the Linux kernel license.
+The kernel includes changes from the Celox kernel under the Linux kernel license.
 The kernel source provides the license text in COPYING. The CyanogenMod
 lights notice is in liblights/NOTICE. Retain the original copyright notices
 and check the relevant redistribution rights before publishing binaries.
