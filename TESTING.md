@@ -187,6 +187,18 @@ works with it.
 With the same instructions patched into a temporary copy of the library, the
 accelerometer gave readings every 70 ms on its own, and stopped in sleep.
 
+## 3.5mm jack
+
+The kernel detected headphones but reported h2w state 130: 2 for headphones
+without a microphone, plus HTC's own 3.5mm bit. WiredAccessoryManager accepts
+only 1 or 2, so audio stayed on the speaker. The h2w switch now reports only
+those values.
+
+With AudioService told about the headphones by hand, a video played through
+nomic_headset_stereo_rx with the headphone amplifier on. The kernel change
+needs a build. Headsets with a microphone, their buttons and calls over them
+are not tested.
+
 ## Camera and ART follow-up
 
 The camera adapter maps HTC's 36-byte singleton allocation to a borrowed
