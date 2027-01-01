@@ -79,11 +79,26 @@ for /system/bin/qmuxd, netmgrd, qcks and ks. These exceptions weaken
 exploit mitigations. The Android release and kernel are obsolete.
 Use another device for emergency calls.
 
-The kernel has backported fixes for flaws that public root exploits use:
-CVE-2013-6282 (get_user and put_user), CVE-2014-0196 (pty writes),
-CVE-2014-3153 (futex), CVE-2015-1805 (pipes), CVE-2015-3636 (ping sockets) and
-CVE-2016-5195 (Dirty COW). This is not a full audit. These fixes were reviewed
-but are not yet built or tested.
+The kernel has backported fixes for known flaws that apps, nearby devices or
+remote hosts could reach. They were reviewed but are not yet built or tested.
+
+- Memory and processes: CVE-2013-2141, CVE-2013-6282, CVE-2014-0196,
+  CVE-2014-3153, CVE-2015-1805, CVE-2016-5195, CVE-2016-7911, CVE-2017-10661,
+  CVE-2018-6927
+- Network: CVE-2014-2523, CVE-2014-2851, CVE-2014-3144, CVE-2014-3145,
+  CVE-2015-3636, CVE-2015-5364, CVE-2015-5366, CVE-2015-8543, CVE-2016-3841,
+  CVE-2016-6828, CVE-2016-8399, CVE-2016-10229, CVE-2017-2671, CVE-2017-8890,
+  CVE-2017-9077, CVE-2017-1000112, CVE-2018-9568, CVE-2019-11477
+- Keys: CVE-2015-7550, CVE-2015-7872, CVE-2017-7472, CVE-2017-12192
+- Binder: CVE-2019-2215
+- Wi-Fi driver: CVE-2016-0801, unchecked event lengths, and private commands
+  that any app could send
+- GPU, genlock and ashmem drivers: unchecked pointers, sizes and file types,
+  and memory freed while still in use
+
+This is not a full audit, and other flaws remain. Known ones include the stack
+guard gap (CVE-2017-1000364) and anything in the Wi-Fi and modem firmware,
+which can't be fixed here.
 
 ## Second handset log
 
