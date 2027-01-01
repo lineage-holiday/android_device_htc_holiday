@@ -230,6 +230,23 @@ WMA, AC3, DTS and some video formats), which are not tested.
 
 With the changed file mounted over the original, a 24-bit 48 kHz FLAC played.
 
+## USB service
+
+Android only starts its USB service if the device declares USB host or
+accessory support, and holiday declared neither. Apps that call UsbManager,
+such as VLC 3.7.2, crashed, and the USB mode could not be changed. Secure adb
+(userdebug and user builds) also needs the service for its authorization
+prompt. Holiday now declares accessory support, which its kernel has. Host
+support is not declared: the board is set to USB_PERIPHERAL and the kernel has
+no usbdevfs.
+
+PTP had no init handler, so that mode would have failed. It now has one.
+
+With the feature mounted temporarily, VLC opened twice without crashing and
+the computer saw MTP (0bb4:0dfa). PTP (0bb4:0c93) was tested by doing the
+handler's writes from a shell script. Not tested: file transfers, tethering,
+real accessories, modes without adb, and the secure adb prompt.
+
 ## Camera and ART follow-up
 
 The camera adapter maps HTC's 36-byte singleton allocation to a borrowed

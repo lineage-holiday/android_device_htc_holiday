@@ -32,6 +32,7 @@ PRODUCT_COPY_FILES += \
 
 holiday_features := handheld_core_hardware android.hardware.location.gps android.hardware.wifi android.hardware.bluetooth \
     android.hardware.bluetooth_le \
+    android.hardware.usb.accessory \
     android.hardware.telephony.gsm android.hardware.touchscreen.multitouch.distinct \
     android.hardware.sensor.accelerometer android.hardware.sensor.light \
     android.hardware.sensor.proximity android.hardware.sensor.gyroscope android.hardware.sensor.compass
