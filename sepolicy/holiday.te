@@ -1,3 +1,7 @@
+# Linux 3.0 asks for a "personality-8" module each time a program starts. There
+# is no such module, and the denials filled the log.
+dontaudit domain kernel:system module_request;
+
 type holiday_firmware, fs_type, contextmount_type;
 type holiday_mdm_device, dev_type;
 type holiday_battery_device, dev_type;
