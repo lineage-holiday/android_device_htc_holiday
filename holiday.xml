@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <manifest>
 <!-- You will need patches to frameworks/av and packages/apps/Camera2 for the phone to fully work. See https://github.com/lineage-holiday/android_packages_apps_Camera2 and https://github.com/lineage-holiday/android_frameworks_av. -->
+  <project name="lineage-holiday/android_device_htc_holiday" path="device/htc/holiday" remote="github" revision="cm-14.1" />
   <project name="lineage-holiday/android_kernel_htc_msm8660" path="kernel/htc/msm8660" remote="github" revision="cm-14.1" />
   <project name="TheMuppets/proprietary_vendor_htc" path="vendor/htc" remote="github" revision="05ac51a9de1a5ea01195a57714f8ca64ee2ef0f7" upstream="refs/heads/jellybean" />
   <project name="LineageOS/android_external_stlport" path="external/stlport" remote="github" revision="984b843229e8993571b5d10dad05ec9eae27e129" upstream="refs/heads/cm-14.1" />
