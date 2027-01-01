@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Offer LTE in Mobile networks > Preferred network type. -->
-    <bool name="config_enabled_lte" translatable="false">true</bool>
+    <!-- Do not offer LTE in Mobile networks > Preferred network type. It is
+         blocked by config_radio_access_family. -->
+    <bool name="config_enabled_lte" translatable="false">false</bool>
 </resources>

@@ -41,6 +41,9 @@
     <bool name="config_hotswapCapable">true</bool>
 
     <!-- The HTC RIL cannot report which radio types it supports. Without this,
-         Android drops every attempt to change the preferred network type. -->
-    <string translatable="false" name="config_radio_access_family">GSM|WCDMA|LTE</string>
+         Android drops every attempt to change the preferred network type.
+         LTE is left out on purpose, so Android turns any request for it into
+         3G. The modem firmware can crash and reboot the phone; see
+         "Modem crashes and network type" in TESTING.md. -->
+    <string translatable="false" name="config_radio_access_family">GSM|WCDMA</string>
 </resources>

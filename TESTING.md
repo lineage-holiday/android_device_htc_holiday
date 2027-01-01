@@ -279,26 +279,24 @@ modem reports a fatal error and mdm.c then restarts the phone ("MDM FATAL!").
 
     [Q6FW] MODEM_FW_VOYAGER.20.12.15.05 (mpi_taskq.cc:00502) Task queue at add
 
-The fault is inside the modem firmware and its trigger is not proven. Recorded
-crashes came 182, 224 and 264 seconds after boot. LTE is the suspect: the last
-one came about two minutes after the modem apparently joined LTE, which was
-weak. In tests the phone stayed up for 40 minutes, almost all on HSDPA, but it
-also once stayed up for 7 minutes on LTE.
+The fault is inside the modem firmware, which only HTC could fix. Recorded
+crashes came 182, 224, 264 and 917 seconds after boot. The last one came after
+LTE was allowed again, while the phone was going in and out of sleep.
 
-Android could not keep the phone off LTE. The RIL cannot report the supported
-radio types, so every network type change was dropped ("Abort, unknown RAF").
-config_radio_access_family now supplies them. Android then applies its default,
-3G preferred (0), so LTE is off unless chosen in Settings. To make LTE the
-default, set ro.telephony.default_network=9.
+LTE is the suspect, not a proven cause. No crash was seen while the phone was
+kept on 3G, and crashes returned once LTE was allowed. But the phone also stayed
+up for 15 minutes on LTE, plugged in and so unable to sleep.
 
-The Settings menu only lists LTE if config_enabled_lte is set, which a second
-overlay, for packages/services/Telephony, now does. With the value patched into a
-temporary TeleService.apk, the menu listed LTE, 3G and 2G, and choosing LTE and
-then 3G changed the setting. It did not join LTE in the 20 seconds allowed.
+LTE is therefore disabled. config_radio_access_family lists only GSM and WCDMA,
+so Android turns any request for LTE into 3G preferred, including a setting
+saved by an earlier build. config_enabled_lte is false, so the menu offers only
+3G and 2G. To allow LTE again, add "|LTE" to the first and set the second to
+true.
 
-Tested with the value patched into a temporary framework-res.apk: the modem
-accepted and reported modes 0, 9 and 11. It did not rejoin LTE within 9 minutes
-of allowing it again. Whether 3G stops the crashes needs days of use.
+Tested with the radio types patched into a temporary framework-res.apk: with LTE
+still selected, the phone moved from LTE to HSDPA, and a direct request for mode
+9 reached the modem as mode 0. If the crash also happens on 3G, LTE is not the
+cause.
 
 ## Camera and ART follow-up
 
