@@ -80,9 +80,9 @@ exploit mitigations. The Android release and kernel are obsolete.
 Use another device for emergency calls.
 
 The kernel has backported fixes for known flaws that apps, nearby devices or
-remote hosts could reach. A build with them runs on the
-phone, and I noticed no regressions. The flaws themselves were
-not tested with exploits.
+remote hosts could reach. A build with them runs on the phone, and I
+noticed no regressions. The flaws themselves were not tested with
+exploits.
 
 - Memory and processes: CVE-2013-2141, CVE-2013-6282, CVE-2014-0196,
   CVE-2014-3153, CVE-2015-1805, CVE-2016-5195, CVE-2016-7911, CVE-2017-10661,
@@ -106,10 +106,11 @@ which can't be fixed here.
 
 Kernels up to 48f13d902e57 have no /proc/net/xt_qtaguid/iface_stat_fmt.
 Android's data usage service failed at every boot, and app traffic was counted
-twice: 20 pings added 40 sent packets. The next kernel commit fixes both. It
-is not yet tested in a build.
+twice: 20 pings added 40 sent packets. The next kernel commit, 6f31a77850e0,
+fixes both. On that build the service starts and records Wi-Fi and mobile
+usage, and 20 pings add 20 sent packets. Data limits are not tested.
 
-After flashing, `adb shell cat /proc/net/xt_qtaguid/iface_stat_fmt` should
+To check a build, `adb shell cat /proc/net/xt_qtaguid/iface_stat_fmt` should
 print a header and one line per interface. Settings > Data usage should then
 show usage that grows.
 
