@@ -2,31 +2,17 @@
 <!-- Video is encoded by Google's software codecs, which this phone can only
      manage up to 480p. Raise this if the hardware encoder is ever enabled.
      HTC's camera library turns 30 fps into 31, and recording fails unless
-     the profile says 31 as well. -->
+     the profile says 31 as well.
+     Only 640x480 works: at other sizes the library pads each colour plane to
+     2048 bytes, which the software encoder does not expect. -->
 <MediaSettings>
     <CamcorderProfiles cameraId="0">
-        <EncoderProfile quality="qcif" fileFormat="3gp" duration="60">
-            <Video codec="h264" bitRate="192000" width="176" height="144" frameRate="31" />
-            <Audio codec="amrnb" bitRate="12200" sampleRate="8000" channels="1" />
-        </EncoderProfile>
-        <EncoderProfile quality="cif" fileFormat="mp4" duration="60">
-            <Video codec="h264" bitRate="1200000" width="352" height="288" frameRate="31" />
-            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
-        </EncoderProfile>
         <EncoderProfile quality="480p" fileFormat="mp4" duration="60">
-            <Video codec="h264" bitRate="2000000" width="720" height="480" frameRate="31" />
-            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
-        </EncoderProfile>
-        <EncoderProfile quality="timelapseqcif" fileFormat="3gp" duration="60">
-            <Video codec="h264" bitRate="192000" width="176" height="144" frameRate="31" />
-            <Audio codec="amrnb" bitRate="12200" sampleRate="8000" channels="1" />
-        </EncoderProfile>
-        <EncoderProfile quality="timelapsecif" fileFormat="mp4" duration="60">
-            <Video codec="h264" bitRate="1200000" width="352" height="288" frameRate="31" />
+            <Video codec="h264" bitRate="2000000" width="640" height="480" frameRate="31" />
             <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
         </EncoderProfile>
         <EncoderProfile quality="timelapse480p" fileFormat="mp4" duration="60">
-            <Video codec="h264" bitRate="2000000" width="720" height="480" frameRate="31" />
+            <Video codec="h264" bitRate="2000000" width="640" height="480" frameRate="31" />
             <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
         </EncoderProfile>
         <ImageEncoding quality="95" />
@@ -35,28 +21,12 @@
         <ImageDecoding memCap="20000000" />
     </CamcorderProfiles>
     <CamcorderProfiles cameraId="1">
-        <EncoderProfile quality="qcif" fileFormat="3gp" duration="60">
-            <Video codec="h264" bitRate="192000" width="176" height="144" frameRate="31" />
-            <Audio codec="amrnb" bitRate="12200" sampleRate="8000" channels="1" />
-        </EncoderProfile>
-        <EncoderProfile quality="cif" fileFormat="mp4" duration="60">
-            <Video codec="h264" bitRate="1200000" width="352" height="288" frameRate="31" />
-            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
-        </EncoderProfile>
         <EncoderProfile quality="480p" fileFormat="mp4" duration="60">
-            <Video codec="h264" bitRate="2000000" width="720" height="480" frameRate="31" />
-            <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
-        </EncoderProfile>
-        <EncoderProfile quality="timelapseqcif" fileFormat="3gp" duration="60">
-            <Video codec="h264" bitRate="192000" width="176" height="144" frameRate="31" />
-            <Audio codec="amrnb" bitRate="12200" sampleRate="8000" channels="1" />
-        </EncoderProfile>
-        <EncoderProfile quality="timelapsecif" fileFormat="mp4" duration="60">
-            <Video codec="h264" bitRate="1200000" width="352" height="288" frameRate="31" />
+            <Video codec="h264" bitRate="2000000" width="640" height="480" frameRate="31" />
             <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
         </EncoderProfile>
         <EncoderProfile quality="timelapse480p" fileFormat="mp4" duration="60">
-            <Video codec="h264" bitRate="2000000" width="720" height="480" frameRate="31" />
+            <Video codec="h264" bitRate="2000000" width="640" height="480" frameRate="31" />
             <Audio codec="aac" bitRate="96000" sampleRate="48000" channels="1" />
         </EncoderProfile>
         <ImageEncoding quality="95" />

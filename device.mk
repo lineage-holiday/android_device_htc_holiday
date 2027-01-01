@@ -40,7 +40,7 @@ include device/htc/holiday/blobs.mk
 $(call inherit-product, frameworks/native/build/phone-xhdpi-1024-dalvik-heap.mk)
 
 PRODUCT_COPY_FILES += device/htc/holiday/configs/audio_policy.conf:system/etc/audio_policy.conf
-PRODUCT_PROPERTY_OVERRIDES += camera2.portability.force_api=1
+PRODUCT_PROPERTY_OVERRIDES += camera2.portability.force_api=1 camera.hal1.plain_video=1
 PRODUCT_PACKAGES += tinyplay tinycap tinymix
 PRODUCT_PACKAGES += holiday_firmware_links
 PRODUCT_COPY_FILES += device/htc/holiday/rootdir/init.holiday.radio.rc:root/init.holiday.radio.rc

@@ -137,8 +137,16 @@ opens both cameras, and the Camera app starts the video mode preview.
 - Recording sound opened every DSP port and rebooted the phone until the
   capture routing fix in sound/soc/msm_1x/msm8x60-pcm.c.
 
-Photo capture, the front camera in the app and complete video recordings
-still need testing with a build that has these changes.
+- HTC's face detection is disabled in compat/camera-import.py. It waited
+  forever for sensorservice, which blocked the shutter and mode switching.
+- The HAL returns preview buffers from its own thread after stop_preview.
+  CameraHardwareInterface waits for them before the window is removed.
+- camera.hal1.plain_video=1 makes the HAL send plain, unrotated frames that
+  the software encoder can read.
+
+Photos and a 640x480 video with sound (about 21 fps) worked on the handset
+with temporary patched copies of the libraries. The preview buffer wait could
+only be tested by building it.
 
 ## Camera and ART follow-up
 
