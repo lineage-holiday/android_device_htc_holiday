@@ -247,6 +247,18 @@ the computer saw MTP (0bb4:0dfa). PTP (0bb4:0c93) was tested by doing the
 handler's writes from a shell script. Not tested: file transfers, tethering,
 real accessories, modes without adb, and the secure adb prompt.
 
+## Graphics memory fallback
+
+The Setup Wizard crashed with EGL_BAD_ALLOC. Its pages are translucent, so
+each one keeps the pages below it drawn, at 2 MB per buffer, and the 32 MB pmem
+pool ran out. gralloc should then use ashmem, but mapped it with MAP_LOCKED.
+SurfaceFlinger may lock only 64 KB, so that always failed with EAGAIN. The flag
+is gone; this kernel has no swap, so it gained nothing.
+
+With only that flag patched in a temporary copy of libmemalloc, the wizard
+reached its last page with 16 buffers in ashmem, and both checked screenshots
+were correct. Skipped Wi-Fi in that run. Long use is not tested.
+
 ## Camera and ART follow-up
 
 The camera adapter maps HTC's 36-byte singleton allocation to a borrowed

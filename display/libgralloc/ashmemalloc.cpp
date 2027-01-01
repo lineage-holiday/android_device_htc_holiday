@@ -57,7 +57,9 @@ int AshmemAlloc::alloc_buffer(alloc_data& data)
             close(fd);
             err = -errno;
         } else {
-            base = mmap(0, data.size, prot, MAP_SHARED|MAP_POPULATE|MAP_LOCKED, fd, 0);
+            // Do not use MAP_LOCKED: SurfaceFlinger may only lock 64 KB, so the
+            // mapping would fail with EAGAIN for any normal buffer.
+            base = mmap(0, data.size, prot, MAP_SHARED|MAP_POPULATE, fd, 0);
             if (base == MAP_FAILED) {
                 ALOGE("alloc mmap(fd=%d, size=%d, prot=%x) failed (%s)",
                       fd, data.size, prot, strerror(errno));
