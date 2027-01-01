@@ -271,6 +271,18 @@ phone joined when Wi-Fi was turned on, and again after the link was dropped with
 the screen off. With the original file it did not join. The driver change itself
 is not yet tested. Android does not auto-join 2.4 GHz networks below -85 dBm.
 
+## Storage permission
+
+An app that was granted storage access while running still got "Permission
+denied". vold remounts storage inside the running app, which needs
+/proc/<pid>/ns/mnt and setns() for mount namespaces. The 3.0 kernel had
+neither, and logcat showed "vold: Failed to readlink". The kernel now has both.
+It is in boot.img.
+
+Not yet built or tested. To test, install an app that asks for storage access,
+allow it, and save a file without reopening the app. Then deny the permission
+in Settings and allow it again.
+
 ## Modem crashes and network type
 
 The phone can reboot while idle. This is not a kernel panic: the external LTE
