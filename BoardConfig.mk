@@ -13,7 +13,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Celox MSM8660 baseline, with the HTC PMEM kernel and boot layout.
+# Based on the Samsung Celox MSM8660 tree, with HTC's PMEM kernel and boot layout.
 TARGET_ARCH := arm
 TARGET_ARCH_VARIANT := armv7-a-neon
 TARGET_CPU_VARIANT := scorpion
