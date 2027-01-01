@@ -259,6 +259,18 @@ With only that flag patched in a temporary copy of libmemalloc, the wizard
 reached its last page with 16 buffers in ashmem, and both checked screenshots
 were correct. Skipped Wi-Fi in that run. Long use is not tested.
 
+## Wi-Fi auto-connect
+
+The phone never joined a saved network by itself. bcmdhd reported every scan
+result with a timestamp of 0, and Android 7 ignores results that are not newer
+than the start of the scan. The driver now reports the time since boot. It is
+in boot.img.
+
+Tested with a temporary wpa_supplicant that reported a fixed non-zero time: the
+phone joined when Wi-Fi was turned on, and again after the link was dropped with
+the screen off. With the original file it did not join. The driver change itself
+is not yet tested. Android does not auto-join 2.4 GHz networks below -85 dBm.
+
 ## Modem crashes and network type
 
 The phone can reboot while idle. This is not a kernel panic: the external LTE
