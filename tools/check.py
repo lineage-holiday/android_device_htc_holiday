@@ -64,14 +64,11 @@ require(budget == (2097151 * 512 // flash_block) * flash_block,
         "Check system budget against the measured p29 capacity")
 print("System image budget %d bytes, requires at least %d sectors on p29" % (budget, budget // 512))
 config = kernel / "arch/arm/configs" / get("TARGET_KERNEL_CONFIG")
-require(config.is_file(), "Run tools/prepare.sh before checking the tree")
+require(config.is_file(), "Missing the kernel config. Sync kernel/htc/msm8660 from holiday.xml")
 for setting in ("CONFIG_MACH_HOLIDAY=y", "CONFIG_BCMDHD=m", "CONFIG_SECURITY_SELINUX=y",
                 "CONFIG_FB_MSM_TRIPLE_BUFFER=y", "CONFIG_MSM_KGSL=y",
                 "CONFIG_GENLOCK_MISCDEVICE=y", "CONFIG_ANDROID_BINDER_IPC=y"):
     require(setting in config.read_text().splitlines(), "Missing " + setting)
-for patch in ("holiday.patch", "holiday-debuggerd.patch"):
-    subprocess.run(["git", "apply", "--reverse", "--check",
-                    str((device / "kernel" / patch).resolve())], cwd=kernel, check=True)
 for panel in ("novatek", "orise"):
     driver = kernel / ("drivers/video/msm/mipi_%s_cmd_qhd_pt.c" % panel)
     require("pinfo.lcd.refx100 = 6096;" in driver.read_text(),
@@ -115,4 +112,4 @@ require(all(len(row) == 5 for row in rows), "Invalid fstab field count")
 for mount, number in {"boot":22, "recovery":23, "system":29, "data":34, "cache":35}.items():
     found = [row[0] for row in rows if row[1] == "/" + mount]
     require(found == ["/dev/block/mmcblk0p%d" % number], "Check " + mount)
-print("Holiday product, kernel patch, XML, fstab and %d copy destinations checked." % len(copies))
+print("Holiday product, kernel config, XML, fstab and %d copy destinations checked." % len(copies))

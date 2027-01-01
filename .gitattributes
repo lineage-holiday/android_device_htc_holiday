@@ -1,2 +1,0 @@
-# Unified diffs require a literal space before each context line.
-kernel/*.patch whitespace=-space-before-tab,-blank-at-eol
