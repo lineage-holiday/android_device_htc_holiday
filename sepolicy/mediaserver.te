@@ -1,0 +1,2 @@
+# HTC's camera library reads the camera ID from this node.
+allow mediaserver sysfs_camera_id:file rw_file_perms;

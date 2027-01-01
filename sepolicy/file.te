@@ -1,1 +1,2 @@
 type sysfs_wifi, fs_type, sysfs_type;
+type sysfs_camera_id, fs_type, sysfs_type;

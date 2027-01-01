@@ -41,11 +41,12 @@ $(call inherit-product, frameworks/native/build/phone-xhdpi-1024-dalvik-heap.mk)
 
 PRODUCT_COPY_FILES += device/htc/holiday/configs/audio_policy.conf:system/etc/audio_policy.conf
 PRODUCT_PROPERTY_OVERRIDES += camera2.portability.force_api=1 camera.hal1.plain_video=1
+PRODUCT_PROPERTY_OVERRIDES += camera.hal1.id_node=/sys/android_camera2/htcwc
 PRODUCT_PACKAGES += tinyplay tinycap tinymix
 PRODUCT_PACKAGES += holiday_firmware_links
 PRODUCT_COPY_FILES += device/htc/holiday/rootdir/init.holiday.radio.rc:root/init.holiday.radio.rc
 PRODUCT_PACKAGES += libholiday_camera libholiday_vectors libholiday_adreno
-PRODUCT_PACKAGES += libcameraface libholiday_camera_sensors
+PRODUCT_PACKAGES += libcameraface liboemcamera libholiday_camera_sensors
 
 # HTC PMEM submaps may only be imported once. The framework atlas is
 # shared across multiple app processes, so let HWUI use per-app textures.

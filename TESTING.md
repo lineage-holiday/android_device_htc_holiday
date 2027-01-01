@@ -143,6 +143,15 @@ opens both cameras, and the Camera app starts the video mode preview.
   CameraHardwareInterface waits for them before the window is removed.
 - camera.hal1.plain_video=1 makes the HAL send plain, unrotated frames that
   the software encoder can read.
+- The HAL ignores the camera ID and reads /sys/android_camera2/htcwc, so the
+  front camera showed the rear sensor. CameraHardwareInterface now writes the
+  ID to the node named by camera.hal1.id_node before it opens the camera.
+- compat/oemcamera-import.py fixes a null pointer in liboemcamera.so that
+  crashed the media server as soon as the front preview started.
+
+Front photos and 640x480 video worked on the handset with the patched library
+and the node written by hand. Video ran at about 7.5 fps in a dark room. The
+framework write and its SELinux rule could only be tested by building them.
 
 Photos and a 640x480 video with sound (about 21 fps) worked on the handset
 with temporary patched copies of the libraries. The preview buffer wait could

@@ -69,7 +69,7 @@ props = out / "system/build.prop"
 check(props.is_file() and "config.disable_atlas=true" in props.read_text().splitlines(),
       "Missing config.disable_atlas=true in system/build.prop")
 
-for f in ("lib/egl/libGLESv2_adreno200.so", "lib/libcameraface.so", "lib/libholiday_camera_sensors.so",
+for f in ("lib/egl/libGLESv2_adreno200.so", "lib/libcameraface.so", "lib/liboemcamera.so", "lib/libholiday_camera_sensors.so",
           "bin/htcbatt", "bin/ks", "bin/rmt_storage", "bin/rild", "lib/libril.so", "lib/libril-qc-qmi-1.so", "bin/qcks", "bin/qmuxd", "bin/netmgrd",
           "etc/audio_policy.conf", "lib/hw/camera.default.so", "lib/hw/sensors.holiday.so",
           "lib/hw/lights.msm8660.so", "lib/libgenlock.so",

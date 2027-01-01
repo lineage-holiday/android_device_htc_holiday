@@ -15,6 +15,8 @@ on post-fs-data
     restorecon_recursive /data/misc/wifi
 
 on boot
+    # This kernel ignores genfscon paths in sysfs, so label the node here.
+    restorecon /sys/android_camera2/htcwc
     chown bluetooth bluetooth /sys/class/rfkill/rfkill0/state
     chown bluetooth bluetooth /sys/module/htc_bdaddress/parameters/bdaddress
     setprop ro.bt.bdaddr_path /sys/module/htc_bdaddress/parameters/bdaddress

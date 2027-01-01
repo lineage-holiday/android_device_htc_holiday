@@ -42,3 +42,15 @@ $(LOCAL_PREBUILT_MODULE_FILE): vendor/htc/holiday/proprietary/lib/libcameraface.
 	@mkdir -p $(dir $@)
 	$(hide) python3 $(holiday_camera_script) $< $@
 include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := liboemcamera
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_MODULE_SUFFIX := .so
+LOCAL_STRIP_MODULE := false
+LOCAL_PREBUILT_MODULE_FILE := $(call local-generated-sources-dir)/liboemcamera.so
+holiday_oemcamera_script := $(LOCAL_PATH)/oemcamera-import.py
+$(LOCAL_PREBUILT_MODULE_FILE): vendor/htc/holiday/proprietary/lib/liboemcamera.so $(holiday_oemcamera_script)
+	@mkdir -p $(dir $@)
+	$(hide) python3 $(holiday_oemcamera_script) $< $@
+include $(BUILD_PREBUILT)

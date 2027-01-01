@@ -26,6 +26,9 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["python3", str(device / "compat/camera-import.py"),
                     "vendor/htc/holiday/proprietary/lib/libcameraface.so",
                     str(Path(tmp) / "libcameraface.so")], check=True)
+    subprocess.run(["python3", str(device / "compat/oemcamera-import.py"),
+                    "vendor/htc/holiday/proprietary/lib/liboemcamera.so",
+                    str(Path(tmp) / "liboemcamera.so")], check=True)
 
 for key, value in {"WITH_DEXPREOPT": "true", "WITH_DEXPREOPT_PIC": "true",
                    "WITH_DEXPREOPT_BOOT_IMG_ONLY": "true",
@@ -77,7 +80,7 @@ for panel in ("novatek", "orise"):
 packages = set(get("PRODUCTS." + get("INTERNAL_PRODUCT") + ".PRODUCT_PACKAGES").split())
 needed = set("lights.msm8660 gralloc.msm8660 libmemalloc libgenlock gps.holiday libstlport "
              "audio.primary.msm8660 holiday_firmware_links libholiday_camera libholiday_vectors libholiday_adreno "
-             "libcameraface libholiday_camera_sensors".split())
+             "libcameraface liboemcamera libholiday_camera_sensors".split())
 require(not needed - packages, "Missing packages " + str(sorted(needed - packages)))
 copies = {}
 for entry in get("PRODUCT_COPY_FILES").split():
